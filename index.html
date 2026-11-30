@@ -636,14 +636,8 @@
 
     <form id="gpsForm">
       <div class="field">
-        <label for="nom">Nom du lieu / repère *</label>
+        <label for="nom">Titre / Nom du lieu *</label>
         <input type="text" id="nom" placeholder="Ex: Affût guêpiers, Spot Voie Lactée..." required>
-      </div>
-
-      <div class="field">
-        <label for="libelleSelect">Catégorie (Libellé) *</label>
-        <select id="libelleSelect" required></select>
-        <input type="text" id="nouveauLibelle" placeholder="Nom du nouveau libellé..." style="display:none; margin-top:8px;">
       </div>
 
       <div class="field">
@@ -659,7 +653,13 @@
       </div>
 
       <div class="field">
-        <label for="description">Notes de terrain (accès, lumière, focale...)</label>
+        <label for="libelleSelect">Catégorie (Optionnel)</label>
+        <select id="libelleSelect"></select>
+        <input type="text" id="nouveauLibelle" placeholder="Nom du nouveau libellé..." style="display:none; margin-top:8px;">
+      </div>
+
+      <div class="field">
+        <label for="description">Notes de terrain (Optionnel)</label>
         <textarea id="description" rows="2" placeholder="Stationnement, orientation lever/coucher..."></textarea>
       </div>
 
@@ -794,7 +794,6 @@ function initMap() {
   });
   map.addLayer(markersCluster);
 
-  // Appui long (mobile) ou clic droit (PC) sur la carte -> ouvre l'ajout aux coordonnées touchées
   map.on('contextmenu', (e) => {
     openAddModal(e.latlng.lat, e.latlng.lng);
     showToast("📍 Coordonnées capturées sur la carte");
@@ -926,7 +925,7 @@ document.getElementById("pasteCoords").addEventListener("input", (e) => {
   }
 });
 
-// Libellés dynamiques
+// Libellés dynamiques (facultatif)
 function populateLabelSelect() {
   const select = document.getElementById("libelleSelect");
   const currentVal = select.value;
@@ -946,6 +945,8 @@ function populateLabelSelect() {
 
   if (currentVal && (knownLabels.has(currentVal) || currentVal === "__NEW__")) {
     select.value = currentVal;
+  } else {
+    select.value = "Spot Photo";
   }
 }
 
@@ -953,11 +954,9 @@ document.getElementById("libelleSelect").addEventListener("change", (e) => {
   const inputNew = document.getElementById("nouveauLibelle");
   if (e.target.value === "__NEW__") {
     inputNew.style.display = "block";
-    inputNew.required = true;
     inputNew.focus();
   } else {
     inputNew.style.display = "none";
-    inputNew.required = false;
   }
 });
 
@@ -1014,7 +1013,7 @@ function fetchPoints(isManual = false) {
       document.getElementById("totalCount").textContent = allPoints.length;
 
       allPoints.forEach(p => {
-        if (!knownLabels.has(p.libelle)) {
+        if (p.libelle && !knownLabels.has(p.libelle)) {
           knownLabels.add(p.libelle);
           activeLabels.add(p.libelle);
         }
@@ -1061,9 +1060,10 @@ function renderMarkers(fitBounds = false) {
   const bounds = [];
 
   allPoints.forEach(pt => {
-    if (!activeLabels.has(pt.libelle)) return;
+    const lbl = pt.libelle || "Spot Photo";
+    if (!activeLabels.has(lbl)) return;
 
-    const color = getColorForLabel(pt.libelle);
+    const color = getColorForLabel(lbl);
     const marker = L.marker([pt.lat, pt.lng], { icon: createColoredIcon(color) });
 
     const photoHtml = (pt.photo && pt.photo.startsWith("http"))
@@ -1076,7 +1076,7 @@ function renderMarkers(fitBounds = false) {
 
     const popupHtml = `
       <div class="popup-content">
-        <span class="popup-badge" style="background:${color}">${escapeHtml(pt.libelle)}</span>
+        <span class="popup-badge" style="background:${color}">${escapeHtml(lbl)}</span>
         <div class="popup-title">${escapeHtml(pt.nom)}</div>
         ${descHtml}
         ${photoHtml}
@@ -1102,7 +1102,10 @@ function renderFilters() {
   container.innerHTML = "";
 
   const counts = {};
-  allPoints.forEach(p => { counts[p.libelle] = (counts[p.libelle] || 0) + 1; });
+  allPoints.forEach(p => {
+    const lbl = p.libelle || "Spot Photo";
+    counts[lbl] = (counts[lbl] || 0) + 1;
+  });
 
   Object.keys(counts).sort().forEach(lbl => {
     const color = getColorForLabel(lbl);
@@ -1136,7 +1139,7 @@ document.getElementById("btnHideAll").addEventListener("click", () => {
   renderMarkers(false);
 });
 
-// Envoi formulaire (POST vers Google Apps Script)
+// Envoi formulaire (seuls Titre et Coordonnées sont obligatoires)
 document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("btnSubmit");
@@ -1144,9 +1147,11 @@ document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   btn.textContent = "⏳ Enregistrement en cours...";
 
   const selectVal = document.getElementById("libelleSelect").value;
-  const libelleFinal = selectVal === "__NEW__" 
+  let libelleFinal = selectVal === "__NEW__" 
     ? document.getElementById("nouveauLibelle").value.trim() 
     : selectVal;
+
+  if (!libelleFinal) libelleFinal = "Spot Photo";
 
   const payload = {
     nom: document.getElementById("nom").value.trim(),
