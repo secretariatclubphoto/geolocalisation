@@ -792,10 +792,9 @@ const PALETTE = [
 let map, markersCluster;
 let allPoints = [];
 let activeLabels = new Set();
-// Dictionnaire { nomLibelle: { icone: '🦅', couleur: '#10b981' } }
 let libellesMap = {
   "Spot Photo": { icone: "📷", couleur: "#0055a5" },
-  "Faune": { icone: "🦅", couleur: "#10b981" },
+  "Faune / Affût": { icone: "🦅", couleur: "#10b981" },
   "Paysage": { icone: "🏞️", couleur: "#f59e0b" },
   "Astrophotographie": { icone: "🌌", couleur: "#8b5cf6" },
   "Parking / Accès": { icone: "🅿️", couleur: "#64748b" }
@@ -969,7 +968,7 @@ function createColoredIcon(style) {
   });
 }
 
-// Géolocalisation dans le formulaire d'ajout avec confirmation claire
+// Géolocalisation dans le formulaire d'ajout
 document.getElementById("btnGeoloc").addEventListener("click", () => {
   if (!navigator.geolocation) {
     showToast("Géolocalisation non supportée sur ce téléphone.");
@@ -1015,7 +1014,7 @@ document.getElementById("pasteCoords").addEventListener("input", (e) => {
   }
 });
 
-// Libellés dynamiques (1 seule catégorie + icône)
+// Libellés dynamiques
 function populateLabelSelect() {
   const select = document.getElementById("libelleSelect");
   const currentVal = select.value;
@@ -1103,7 +1102,6 @@ function fetchPoints(isManual = false) {
       allPoints = json.data;
       document.getElementById("totalCount").textContent = allPoints.length;
 
-      // Récupérer les libellés et icônes configurés dans l'onglet "Libelles"
       if (Array.isArray(json.libelles) && json.libelles.length > 0) {
         const updatedMap = {};
         json.libelles.forEach(item => {
@@ -1113,7 +1111,6 @@ function fetchPoints(isManual = false) {
         libellesMap = updatedMap;
       }
 
-      // Ajouter d'éventuels libellés présents uniquement sur les points
       allPoints.forEach(p => {
         const lbl = p.libelle || "Spot Photo";
         if (!libellesMap[lbl]) {
@@ -1126,7 +1123,7 @@ function fetchPoints(isManual = false) {
       renderFilters();
       renderMarkers(isFirstLoad);
       if (isManual) showToast(`Carte actualisée (${allPoints.length} repères)`);
-    } else if (json && json.message && isManual) {
+    } else if (json && json.message) {
       showToast("Erreur GAS : " + json.message);
     }
     if (isManual) btnRefresh.textContent = "🔄";
@@ -1240,7 +1237,7 @@ document.getElementById("btnHideAll").addEventListener("click", () => {
   renderMarkers(false);
 });
 
-// Envoi formulaire (Titre + Coordonnées obligatoires ; envoi POST + repli JSONP)
+// Envoi formulaire
 document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("btnSubmit");
@@ -1274,7 +1271,6 @@ document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   };
 
   try {
-    // Si pas de photo, on utilise JSONP GET qui confirme directement l'écriture dans Google Sheets
     if (!compressedBase64) {
       await new Promise((resolve, reject) => {
         const cbName = "gasAdd_" + Date.now();
@@ -1305,7 +1301,6 @@ document.getElementById("gpsForm").addEventListener("submit", async (e) => {
         document.body.appendChild(script);
       });
     } else {
-      // Avec photo Base64 -> envoi POST
       await fetch(GAS_WEBAPP_URL, {
         method: "POST",
         mode: "no-cors",
