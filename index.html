@@ -434,7 +434,7 @@
       border: 1px solid var(--border);
       border-radius: 18px;
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       max-height: 92dvh;
       overflow-y: auto;
       padding: 16px;
@@ -570,16 +570,13 @@
       transform: scale(1.1);
     }
 
+    /* ONGLETS EN RETOUR À LA LIGNE (TOUS VISIBLES SANS COUPURE) */
     .icon-cat-tabs {
       display: flex;
-      gap: 4px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 6px;
-      scrollbar-width: none;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
     }
-
-    .icon-cat-tabs::-webkit-scrollbar { display: none; }
 
     .icon-tab {
       background: var(--bg-input);
@@ -589,8 +586,8 @@
       padding: 4px 10px;
       font-size: 0.72rem;
       font-weight: 600;
-      white-space: nowrap;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
     .icon-tab.active {
@@ -610,7 +607,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      max-height: 170px;
+      max-height: 175px;
       overflow-y: auto;
       padding: 8px;
       background: var(--bg-input);
@@ -835,9 +832,9 @@
           <label style="font-size:0.72rem; margin-bottom:4px;">1. Couleur du repère (pâles & vives) :</label>
           <div class="color-palette-grid" id="colorPaletteGrid"></div>
 
-          <label style="font-size:0.72rem; margin-bottom:4px;">2. Choisir une icône :</label>
+          <label style="font-size:0.72rem; margin-bottom:4px;">2. Choisir une icône (72 styles) :</label>
           <div class="icon-cat-tabs" id="iconCatTabs"></div>
-          <input type="text" class="icon-search-input" id="iconSearchInput" placeholder="Filtrer les icônes (ex: cerf, oiseau, montagne, photo...)">
+          <input type="text" class="icon-search-input" id="iconSearchInput" placeholder="Filtrer les icônes (ex: cerf, oiseau, portrait, montagne, photo...)">
           <div class="icon-picker-grid" id="iconPickerGrid"></div>
 
           <button type="button" class="btn-save-lib" id="btnSaveOnlyLib">✅ Valider et enregistrer ce libellé dans Google Sheets</button>
@@ -931,21 +928,24 @@ function setTheme(theme) {
 // --- CONFIGURATION BACKEND GOOGLE APPS SCRIPT ---
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbz37XxW4JDJHSxf-flKG73U1M4uagIpAOlsVx1dPEDnMc2UqIiTC4DB57acGOcZOdxeiw/exec";
 
-// --- 48 ICÔNES SVG VECTORIELLES INTÉGRÉES (STYLE GOOGLE MY MAPS, 100% AUTONOMES) ---
+// --- 72 ICÔNES SVG VECTORIELLES INTÉGRÉES (STYLE GOOGLE MY MAPS, 100% AUTONOMES) ---
 const SVG_ICONS = {
-  // Animaux & Nature
+  // Animaux & Nature (13)
   cerf: { cat: "Animaux & Nature", tags: "cerf animalier faune biche chevreuil", body: '<path d="M7 2l1.5 3L10 3M17 2l-1.5 3L14 3M8.5 5L10 8h4l1.5-3M9 8c-1.5 0-2.5 1-2.5 2.5V14l1.5 2v5h2v-5h4v5h2v-5l1.5-2v-3.5C17.5 9 16.5 8 15 8H9zm1.5 2.5a1 1 0 110 2 1 1 0 010-2zm3 0a1 1 0 110 2 1 1 0 010-2z"/>' },
   oiseau: { cat: "Animaux & Nature", tags: "oiseau flamant guepier heron ornithologie", body: '<path d="M16 7h.01M3.4 18H12a8 8 0 008-8V7a4 4 0 00-7.28-2.3L2 20l1.4-2zm16.6-11l2-1-1 2"/>' },
   patte: { cat: "Animaux & Nature", tags: "animal empreinte mammifere loup renard", body: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 015 5v3.5a3.5 3.5 0 01-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 015.5 10Z"/>' },
+  cheval: { cat: "Animaux & Nature", tags: "cheval camargue manade taureau equitation", body: '<path d="M19 3l-3 2-4-1-5 4-2 6 3 1 1-3 3 1v8h2v-6l3 2v4h2v-7l-2-4 3-4-2-2z"/>' },
   poisson: { cat: "Animaux & Nature", tags: "poisson eau riviere mer", body: '<path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5M16 17.93a9.77 9.77 0 010-11.86M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/>' },
   papillon: { cat: "Animaux & Nature", tags: "insecte macro papillon libellule", body: '<path d="M12 22V8m0 0c-2-4-7-5-9-2s0 7 4 8c-3 1-4 5-1 6s5-2 6-4m0-8c2-4 7-5 9-2s0 7-4 8c3 1 4 5 1 6s-5-2-6-4"/>' },
   sapin: { cat: "Animaux & Nature", tags: "foret sapin pin bois nature", body: '<path d="M12 2L5 12h4l-3 6h12l-3-6h4L12 2zm0 16v4"/>' },
   arbre: { cat: "Animaux & Nature", tags: "arbre parc nature chene", body: '<path d="M12 22v-7m0-13a6 6 0 00-4.5 9.96A4.5 4.5 0 009 20h6a4.5 4.5 0 001.5-8.04A6 6 0 0012 2z"/>' },
   fleur: { cat: "Animaux & Nature", tags: "fleur flore botanique macro", body: '<circle cx="12" cy="12" r="3"/><path d="M12 2a3 3 0 013 3c0 1.3-.8 2.4-2 2.8V9h1.2c.4-1.2 1.5-2 2.8-2a3 3 0 010 6c-1.3 0-2.4-.8-2.8-2H13v1.2c1.2.4 2 1.5 2 2.8a3 3 0 01-6 0c0-1.3.8-2.4 2-2.8V11H9.8c-.4 1.2-1.5 2-2.8 2a3 3 0 010-6c1.3 0 2.4.8 2.8 2H11V7.8C9.8 7.4 9 6.3 9 5a3 3 0 013-3z"/>' },
+  champignon: { cat: "Animaux & Nature", tags: "champignon sous-bois foret automne macro", body: '<path d="M12 13v8m-4 0h8M4 13a8 8 0 0116 0H4z"/>' },
   feuille: { cat: "Animaux & Nature", tags: "feuille plante nature ecologie", body: '<path d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>' },
   marais: { cat: "Animaux & Nature", tags: "marais etang camargue roseaux eau", body: '<path d="M2 16c2 0 3-1 5-1s3 1 5 1 3-1 5-1 3 1 5 1M2 20c2 0 3-1 5-1s3 1 5 1 3-1 5-1 3 1 5 1M7 15V7m0 2l-2-2m7 8V5m0 3l2-2m5 9V8m0 2l-2-2"/>' },
+  goutte: { cat: "Animaux & Nature", tags: "eau source cascade rosee", body: '<path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>' },
 
-  // Paysage & Météo
+  // Paysage & Météo (11)
   montagne: { cat: "Paysage & Météo", tags: "montagne paysage sommet relief sainte victoire", body: '<path d="M8 3l4 8 5-5 5 15H2L8 3z"/>' },
   colline: { cat: "Paysage & Météo", tags: "colline vallee paysage panorama", body: '<path d="M3 20h18l-5-10-4 5-3-3-6 8z"/><circle cx="17" cy="6" r="2"/>' },
   plage: { cat: "Paysage & Météo", tags: "plage cote littoral mer calanque", body: '<path d="M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9Z"/><path d="M2 21h20"/>' },
@@ -955,42 +955,64 @@ const SVG_ICONS = {
   lune: { cat: "Paysage & Météo", tags: "nuit lune etoiles astro voie lactee", body: '<path d="M12 3a6 6 0 009 9 9 9 0 11-9-9Z"/>' },
   etoile: { cat: "Paysage & Météo", tags: "etoile astro ciel nocturne favori", body: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
   orage: { cat: "Paysage & Météo", tags: "orage eclair foudre tempete meteo", body: '<path d="M19 16.9A5 5 0 0018 7h-1.26a8 8 0 10-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/>' },
+  vent: { cat: "Paysage & Météo", tags: "vent mistral nuage meteo", body: '<path d="M17.7 7.7a2.5 2.5 0 111.8 4.3H2M9.6 4.6A2 2 0 1111 8H2m10.6 11.4A2 2 0 1014 16H2"/>' },
   jumelles: { cat: "Paysage & Météo", tags: "belvedere panorama observation affut vue", body: '<path d="M10 10h4M19 7V4a1 1 0 00-1-1h-2a1 1 0 00-1 1v3M9 7V4a1 1 0 00-1-1H6a1 1 0 00-1 1v3"/><circle cx="6.5" cy="15.5" r="4.5"/><circle cx="17.5" cy="15.5" r="4.5"/><path d="M11 15.5h2"/>' },
 
-  // Photo & Art
-  camera: { cat: "Photo & Art", tags: "appareil photo spot prise de vue", body: '<path d="M14.5 4h-5L7 7H4a2 2 0 00-2 2v9a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>' },
-  objectif: { cat: "Photo & Art", tags: "objectif diaphragme optique photo", body: '<circle cx="12" cy="12" r="10"/><path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83m13.79-4l-5.74 9.94"/>' },
-  palette: { cat: "Photo & Art", tags: "art street art graffiti couleur", body: '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 011.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>' },
-  musique: { cat: "Photo & Art", tags: "concert spectacle festival evenement", body: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
-  etincelles: { cat: "Photo & Art", tags: "insolite magie spectacle feu artifice", body: '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3zM5 3v4M3 5h4M19 17v4M17 19h4"/>' },
+  // Photo, Portrait & Art (11)
+  camera: { cat: "Photo, Portrait & Art", tags: "appareil photo spot prise de vue", body: '<path d="M14.5 4h-5L7 7H4a2 2 0 00-2 2v9a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>' },
+  objectif: { cat: "Photo, Portrait & Art", tags: "objectif diaphragme optique photo", body: '<circle cx="12" cy="12" r="10"/><path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83m13.79-4l-5.74 9.94"/>' },
+  portrait: { cat: "Photo, Portrait & Art", tags: "portrait modele personne humain", body: '<circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/>' },
+  groupe: { cat: "Photo, Portrait & Art", tags: "groupe sortie club photo foule evenement", body: '<circle cx="9" cy="7" r="3"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/><circle cx="17" cy="9" r="2.5"/><path d="M21 21v-1.5a3.5 3.5 0 00-2.5-3.35"/>' },
+  cadre: { cat: "Photo, Portrait & Art", tags: "exposition galerie tableau image photo", body: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>' },
+  video: { cat: "Photo, Portrait & Art", tags: "video cinema timelapse", body: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>' },
+  palette: { cat: "Photo, Portrait & Art", tags: "art street art graffiti couleur peinture", body: '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 011.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>' },
+  musique: { cat: "Photo, Portrait & Art", tags: "concert spectacle festival evenement musique", body: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+  theatre: { cat: "Photo, Portrait & Art", tags: "theatre spectacle culture festival", body: '<path d="M2 10s3-3 3-8h14c0 5 3 8 3 8"/><path d="M6 10v4a6 6 0 0012 0v-4"/><path d="M9 13h.01M15 13h.01M10 16a3 3 0 004 0"/>' },
+  trophee: { cat: "Photo, Portrait & Art", tags: "evenement concours prix fete", body: '<path d="M6 9H4.5a2.5 2.5 0 010-5H6m12 5h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2Z"/>' },
+  etincelles: { cat: "Photo, Portrait & Art", tags: "insolite magie spectacle feu artifice", body: '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3zM5 3v4M3 5h4M19 17v4M17 19h4"/>' },
 
-  // Sports & Loisirs
+  // Sports & Loisirs (12)
   rando: { cat: "Sports & Loisirs", tags: "randonnee marche sentier sport", body: '<circle cx="13" cy="4" r="2"/><path d="M7 21l3-7 2 2v5m4-10l-3-3-3 3-2 4m9-4v11"/>' },
+  course: { cat: "Sports & Loisirs", tags: "course trail jogging sport", body: '<circle cx="17" cy="4" r="2"/><path d="M15.5 7.5L12 10l-3-2-3 4m6-2l2 4-4 6m4-6l4 2v5"/>' },
   velo: { cat: "Sports & Loisirs", tags: "velo vtt cyclisme sport", body: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>' },
   voilier: { cat: "Sports & Loisirs", tags: "voile bateau regate mer port", body: '<path d="M22 18H2a4 4 0 004 4h12a4 4 0 004-4ZM21 14L10 2 3 14h18Z"/><path d="M10 2v16"/>' },
   kayak: { cat: "Sports & Loisirs", tags: "kayak canoe rame riviere", body: '<path d="M12 2C9 6 9 18 12 22c3-4 3-16 0-20zM4 4l16 16M3 5l2-2m14 18l2-2"/>' },
-  auto: { cat: "Sports & Loisirs", tags: "sport auto circuit paul ricard course", body: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>' },
+  plongee: { cat: "Sports & Loisirs", tags: "plongee nage mer sous-marin", body: '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8M21 12h1a2 2 0 002-2V6"/>' },
+  parapente: { cat: "Sports & Loisirs", tags: "parapente vol libre montagne", body: '<path d="M2 10a10 10 0 0120 0c-3-2-7-2-10 0-3-2-7-2-10 0zm2 0l8 9 8-9"/><circle cx="12" cy="21" r="1.5"/>' },
+  escalade: { cat: "Sports & Loisirs", tags: "escalade falaise calanque rocher", body: '<path d="M4 22L10 4l4 8 6-4v14H4z"/>' },
+  auto: { cat: "Sports & Loisirs", tags: "sport auto circuit paul ricard course drapeau", body: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>' },
   skate: { cat: "Sports & Loisirs", tags: "skatepark skate glisse sport urbain", body: '<path d="M3 15c2 2 16 2 18 0"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/><circle cx="12" cy="5" r="2"/><path d="M9 11l3-2 3 2m-3-2v5"/>' },
   tente: { cat: "Sports & Loisirs", tags: "bivouac camping tente refuge", body: '<path d="M3.5 21L14 3m6.5 18L10 3m5.5 18l-3.5-6-3.5 6M2 21h20"/>' },
   feu: { cat: "Sports & Loisirs", tags: "feu camp bivouac", body: '<path d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z"/>' },
 
-  // Architecture & Lieux
+  // Architecture & Lieux (13)
   ville: { cat: "Architecture & Lieux", tags: "ville urbain immeuble architecture", body: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>' },
   chateau: { cat: "Architecture & Lieux", tags: "chateau patrimoine forteresse monument", body: '<path d="M22 20v-9H2v9a2 2 0 002 2h16a2 2 0 002-2ZM18 11V4h-3v2h-2V4h-2v2H9V4H6v7M10 22v-5a2 2 0 014 0v5"/>' },
+  monument: { cat: "Architecture & Lieux", tags: "monument antique colonnes temple arles", body: '<path d="M3 21h18M5 21V7m4 14V7m6 14V7m4 14V7M2 7l10-5 10 5H2z"/>' },
+  eglise: { cat: "Architecture & Lieux", tags: "eglise chapelle abbaye patrimoine", body: '<path d="M18 22V10l-6-4-6 4v12h12zM12 2v4m-2-2h4M10 22v-5a2 2 0 014 0v5"/>' },
   phare: { cat: "Architecture & Lieux", tags: "phare cote mer littoral", body: '<path d="M9 22l1.5-12h3L15 22H9zm1-12V6h4v4M8 6h8M12 2v2M4 7l3 1m13-1l-3 1"/>' },
+  moulin: { cat: "Architecture & Lieux", tags: "moulin provence patrimoine vent", body: '<path d="M8 22l2-11h4l2 11H8zM5 4l14 14M19 4L5 18"/>' },
   pont: { cat: "Architecture & Lieux", tags: "pont viaduc riviere", body: '<path d="M2 15h20M4 15V9m16 6V9M4 9c4 4 12 4 16 0M8 15v5m8-5v5"/>' },
   usine: { cat: "Architecture & Lieux", tags: "friche industriel usine urbex", body: '<path d="M2 20a2 2 0 002 2h16a2 2 0 002-2V8l-7 5V8l-7 5V4a2 2 0 00-2-2H4a2 2 0 00-2 2Z"/>' },
   maison: { cat: "Architecture & Lieux", tags: "village cabanon maison patrimoine", body: '<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
-  restaurant: { cat: "Architecture & Lieux", tags: "restaurant gastronomie pause cafe", body: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 002-2V2M7 2v20M21 15V2a5 5 0 00-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>' },
+  restaurant: { cat: "Architecture & Lieux", tags: "restaurant gastronomie repas pause", body: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 002-2V2M7 2v20M21 15V2a5 5 0 00-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>' },
+  cafe: { cat: "Architecture & Lieux", tags: "cafe terrasse pause gastronomie", body: '<path d="M17 8h1a4 4 0 110 8h-1M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8zm3-6v3m4-3v3m4-3v3"/>' },
+  vin: { cat: "Architecture & Lieux", tags: "vignoble vin domaine gastronomie terroir", body: '<path d="M8 22h8m-4-7v7M7 3h10l1 7a6 6 0 01-12 0l1-7z"/>' },
+  boutique: { cat: "Architecture & Lieux", tags: "marche artisanat village commerce", body: '<path d="M3 9l1-5h16l1 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zm2 3v9h14v-9"/>' },
 
-  // Accès & Repères
+  // Accès & Repères (12)
   parking: { cat: "Accès & Repères", tags: "parking stationnement voiture acces", body: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 010 6H9"/>' },
   voiture: { cat: "Accès & Repères", tags: "voiture route acces chemin", body: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 002 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>' },
+  moto: { cat: "Accès & Repères", tags: "moto balade route", body: '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M8 17.5h6l3-6h-5l-2-3H7"/>' },
+  train: { cat: "Accès & Repères", tags: "train gare viaduc voie ferree", body: '<rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16M12 3v8m-4 8l-2 3m10-3l2 3M8 15h.01M16 15h.01"/>' },
   ancre: { cat: "Accès & Repères", tags: "port bateau ancre littoral", body: '<circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0020 0h-3"/>' },
   avion: { cat: "Accès & Repères", tags: "avion aeroport spotting marignane", body: '<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>' },
   pin: { cat: "Accès & Repères", tags: "repere point gps lieu", body: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0Z"/><circle cx="12" cy="10" r="3"/>' },
+  drapeau: { cat: "Accès & Repères", tags: "drapeau depart arrivee etape", body: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>' },
+  boussole: { cat: "Accès & Repères", tags: "boussole orientation azimut nord", body: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>' },
   coeur: { cat: "Accès & Repères", tags: "favori coup de coeur spot", body: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>' },
-  info: { cat: "Accès & Repères", tags: "information conseil attention", body: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>' }
+  attention: { cat: "Accès & Repères", tags: "danger prudence acces difficile", body: '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' },
+  info: { cat: "Accès & Repères", tags: "information conseil insolite", body: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>' }
 };
 
 // --- PALETTE COULEURS GOOGLE MY MAPS (10 PÂLES + 10 VIVES) ---
