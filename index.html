@@ -531,4 +531,524 @@
 
 <div class="app-shell">
   <!-- BARRE SUPÉRIEURE -->
-  <div
+  <div class="top-bar">
+    <h1>📍 Carte GPS (<span id="totalCount">0</span>)</h1>
+    <div class="top-actions">
+      <button type="button" id="installAppBtn" class="btn-install">📲 Installer</button>
+      <button type="button" class="btn-icon" id="btnRefresh" title="Actualiser la carte">🔄</button>
+    </div>
+    <div class="theme-switch" role="group">
+      <button class="t-btn" id="btnHighKey" onclick="setTheme('highkey')">☀️ Clair</button>
+      <button class="t-btn active" id="btnLowKey" onclick="setTheme('lowkey')">🌑 Sombre</button>
+      <button class="t-btn" id="btnNight" onclick="setTheme('night')">🔴 Nuit</button>
+    </div>
+  </div>
+
+  <!-- CARTE EN DIRECT PLEIN ÉCRAN -->
+  <div class="map-wrapper">
+    <div id="map"></div>
+    <button type="button" class="fab-add" id="btnOpenAdd" aria-label="Ajouter un repère GPS" title="Ajouter un repère">+</button>
+  </div>
+
+  <!-- BARRE DES FILTRES EN BAS -->
+  <div class="bottom-filters">
+    <div class="filters-header">
+      <span>Catégories affichées (appui long sur carte = ajouter)</span>
+      <div style="display:flex; gap:5px;">
+        <button type="button" class="btn-xs" id="btnShowAll">Tout</button>
+        <button type="button" class="btn-xs" id="btnHideAll">Aucun</button>
+      </div>
+    </div>
+    <div class="filters-scroll" id="filtersContainer"></div>
+  </div>
+</div>
+
+<!-- MODALE D'AJOUT DE REPÈRE -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span class="modal-title">➕ Nouveau repère GPS</span>
+      <button type="button" class="btn-close" id="btnCloseAdd" aria-label="Fermer">✕</button>
+    </div>
+
+    <form id="gpsForm">
+      <div class="field">
+        <label for="nom">Nom du lieu / repère *</label>
+        <input type="text" id="nom" placeholder="Ex: Affût guêpiers, Spot Voie Lactée..." required>
+      </div>
+
+      <div class="field">
+        <label for="libelleSelect">Catégorie (Libellé) *</label>
+        <select id="libelleSelect" required></select>
+        <input type="text" id="nouveauLibelle" placeholder="Nom du nouveau libellé..." style="display:none; margin-top:8px;">
+      </div>
+
+      <div class="field">
+        <label>Coordonnées GPS *</label>
+        <div class="gps-actions">
+          <button type="button" class="btn-gps" id="btnGeoloc">📡 Ma position GPS actuelle</button>
+          <input type="text" id="pasteCoords" placeholder="Ou coller '43.4567, 5.2345' (Google Maps)">
+        </div>
+        <div class="row-2">
+          <input type="number" step="any" id="lat" placeholder="Latitude (43.45)" required>
+          <input type="number" step="any" id="lng" placeholder="Longitude (5.24)" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Notes de terrain (accès, lumière, focale...)</label>
+        <textarea id="description" rows="2" placeholder="Stationnement, orientation lever/coucher..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="photoInput">Photo du spot (Optionnel)</label>
+        <input type="file" id="photoInput" accept="image/*" capture="environment">
+        <div class="photo-preview-box" id="previewBox">
+          <img id="previewImg" src="" alt="Aperçu">
+          <span id="previewInfo" style="font-size:0.78rem; color:var(--text-muted);">Prête à l'envoi</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-action" id="btnSubmit">Enregistrer sur la carte</button>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Leaflet & MarkerCluster JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+
+<script>
+// --- INSTALLATION NATIVE ANDROID (WebAPK) ---
+let deferredInstallPrompt = null;
+const installAppBtn = document.getElementById('installAppBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (installAppBtn) installAppBtn.classList.add('visible');
+});
+
+if (installAppBtn) {
+  installAppBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if (outcome === 'accepted') installAppBtn.classList.remove('visible');
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  if (installAppBtn) installAppBtn.classList.remove('visible');
+});
+
+// --- GESTION DES 3 THÈMES ---
+const THEME_KEY = 'image2000_visual_theme';
+let currentTheme = localStorage.getItem(THEME_KEY) || 'lowkey';
+
+function setTheme(theme) {
+  currentTheme = theme;
+  localStorage.setItem(THEME_KEY, theme);
+  document.body.classList.remove('theme-highkey', 'theme-night');
+  if (theme === 'highkey') document.body.classList.add('theme-highkey');
+  if (theme === 'night') document.body.classList.add('theme-night');
+
+  document.getElementById('btnHighKey').classList.toggle('active', theme === 'highkey');
+  document.getElementById('btnLowKey').classList.toggle('active', theme === 'lowkey');
+  document.getElementById('btnNight').classList.toggle('active', theme === 'night');
+}
+
+// --- CONFIGURATION BACKEND GOOGLE APPS SCRIPT ---
+const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxf84HkeJalqmRjq-CyiveJ8d8M6l21z9WMu6PVsqg879g02-Its_5nPc8Ghb34zXo6WQ/exec";
+
+const DEFAULT_LABELS = ["Spot Photo", "Faune / Affût", "Paysage", "Astrophotographie", "Parking / Accès"];
+const PALETTE = [
+  "#0055a5", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6",
+  "#ec4899", "#14b8a6", "#f97316", "#6366f1", "#84cc16"
+];
+
+let map, markersCluster;
+let allPoints = [];
+let activeLabels = new Set();
+let knownLabels = new Set(DEFAULT_LABELS);
+let initialBoundsFitted = false;
+let compressedBase64 = "";
+
+// --- GESTION DE LA MODALE D'AJOUT ---
+const addModal = document.getElementById("addModal");
+
+function openAddModal(latVal = null, lngVal = null) {
+  if (latVal !== null && lngVal !== null) {
+    document.getElementById("lat").value = latVal.toFixed(6);
+    document.getElementById("lng").value = lngVal.toFixed(6);
+  }
+  addModal.classList.add("open");
+}
+
+function closeAddModal() {
+  addModal.classList.remove("open");
+}
+
+document.getElementById("btnOpenAdd").addEventListener("click", () => openAddModal());
+document.getElementById("btnCloseAdd").addEventListener("click", closeAddModal);
+addModal.addEventListener("click", (e) => {
+  if (e.target === addModal) closeAddModal();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  setTheme(currentTheme);
+  initMap();
+  populateLabelSelect();
+  fetchPoints(true);
+
+  setInterval(() => fetchPoints(false), 30000);
+});
+
+function initMap() {
+  map = L.map('map').setView([43.45, 5.25], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap',
+    maxZoom: 19
+  }).addTo(map);
+
+  markersCluster = L.markerClusterGroup({
+    showCoverageOnHover: false,
+    maxClusterRadius: 45,
+    spiderfyOnMaxZoom: true
+  });
+  map.addLayer(markersCluster);
+
+  // Appui long (mobile) ou clic droit (PC) sur la carte -> ouvre l'ajout aux coordonnées touchées
+  map.on('contextmenu', (e) => {
+    openAddModal(e.latlng.lat, e.latlng.lng);
+    showToast("📍 Coordonnées capturées sur la carte");
+  });
+}
+
+function getColorForLabel(label) {
+  let hash = 0;
+  for (let i = 0; i < label.length; i++) {
+    hash = label.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return PALETTE[Math.abs(hash) % PALETTE.length];
+}
+
+function createColoredIcon(color) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="28" height="42">
+      <path fill="${color}" stroke="#ffffff" stroke-width="2" d="M12 1C6.48 1 2 5.48 2 11c0 7.5 10 23 10 23s10-15.5 10-23c0-5.52-4.48-10-10-10z"/>
+      <circle cx="12" cy="11" r="4" fill="#ffffff"/>
+    </svg>`;
+  return L.divIcon({
+    className: "",
+    html: svg,
+    iconSize: [28, 42],
+    iconAnchor: [14, 42],
+    popupAnchor: [0, -38]
+  });
+}
+
+// Géolocalisation smartphone
+document.getElementById("btnGeoloc").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    showToast("Géolocalisation non supportée.");
+    return;
+  }
+  const btn = document.getElementById("btnGeoloc");
+  btn.textContent = "⏳ Acquisition satellite...";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      document.getElementById("lat").value = pos.coords.latitude.toFixed(6);
+      document.getElementById("lng").value = pos.coords.longitude.toFixed(6);
+      btn.textContent = "✅ Position GPS acquise";
+      setTimeout(() => btn.textContent = "📡 Ma position GPS actuelle", 2500);
+    },
+    (err) => {
+      showToast("Erreur GPS : " + err.message);
+      btn.textContent = "📡 Ma position GPS actuelle";
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+});
+
+// Collage rapide Latitude, Longitude
+document.getElementById("pasteCoords").addEventListener("input", (e) => {
+  const match = e.target.value.trim().match(/(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)/);
+  if (match) {
+    document.getElementById("lat").value = parseFloat(match[1]);
+    document.getElementById("lng").value = parseFloat(match[2]);
+    showToast("Coordonnées extraites !");
+  }
+});
+
+// Libellés dynamiques
+function populateLabelSelect() {
+  const select = document.getElementById("libelleSelect");
+  const currentVal = select.value;
+  select.innerHTML = "";
+
+  Array.from(knownLabels).sort().forEach(lbl => {
+    const opt = document.createElement("option");
+    opt.value = lbl;
+    opt.textContent = lbl;
+    select.appendChild(opt);
+  });
+
+  const newOpt = document.createElement("option");
+  newOpt.value = "__NEW__";
+  newOpt.textContent = "+ Créer un nouveau libellé...";
+  select.appendChild(newOpt);
+
+  if (currentVal && (knownLabels.has(currentVal) || currentVal === "__NEW__")) {
+    select.value = currentVal;
+  }
+}
+
+document.getElementById("libelleSelect").addEventListener("change", (e) => {
+  const inputNew = document.getElementById("nouveauLibelle");
+  if (e.target.value === "__NEW__") {
+    inputNew.style.display = "block";
+    inputNew.required = true;
+    inputNew.focus();
+  } else {
+    inputNew.style.display = "none";
+    inputNew.required = false;
+  }
+});
+
+// Compression photo côté client (<canvas>, max 1024px)
+document.getElementById("photoInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) {
+    compressedBase64 = "";
+    document.getElementById("previewBox").style.display = "none";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX_SIZE = 1024;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height && width > MAX_SIZE) {
+        height = Math.round((height * MAX_SIZE) / width);
+        width = MAX_SIZE;
+      } else if (height > MAX_SIZE) {
+        width = Math.round((width * MAX_SIZE) / height);
+        height = MAX_SIZE;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
+      document.getElementById("previewImg").src = compressedBase64;
+      document.getElementById("previewInfo").textContent = `${width}×${height}px (Compressée)`;
+      document.getElementById("previewBox").style.display = "flex";
+    };
+    img.src = event.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// Lecture des points depuis Google Apps Script
+async function fetchPoints(isManual = false) {
+  const btnRefresh = document.getElementById("btnRefresh");
+  if (isManual) btnRefresh.textContent = "⏳";
+
+  try {
+    const response = await fetch(GAS_WEBAPP_URL);
+    const json = await response.json();
+
+    if (json.status === "success") {
+      const isFirstLoad = allPoints.length === 0 && json.data.length > 0;
+      allPoints = json.data;
+      document.getElementById("totalCount").textContent = allPoints.length;
+
+      allPoints.forEach(p => {
+        if (!knownLabels.has(p.libelle)) {
+          knownLabels.add(p.libelle);
+          activeLabels.add(p.libelle);
+        }
+      });
+
+      if (isFirstLoad) knownLabels.forEach(l => activeLabels.add(l));
+
+      populateLabelSelect();
+      renderFilters();
+      renderMarkers(isFirstLoad);
+      if (isManual) showToast(`Carte actualisée (${allPoints.length} repères)`);
+    }
+  } catch (err) {
+    if (isManual) showToast("Erreur de connexion au serveur.");
+  } finally {
+    if (isManual) btnRefresh.textContent = "🔄";
+  }
+}
+
+document.getElementById("btnRefresh").addEventListener("click", () => fetchPoints(true));
+
+function renderMarkers(fitBounds = false) {
+  markersCluster.clearLayers();
+  const bounds = [];
+
+  allPoints.forEach(pt => {
+    if (!activeLabels.has(pt.libelle)) return;
+
+    const color = getColorForLabel(pt.libelle);
+    const marker = L.marker([pt.lat, pt.lng], { icon: createColoredIcon(color) });
+
+    const photoHtml = pt.photo 
+      ? `<a href="${pt.photo}" target="_blank" rel="noopener"><img src="${pt.photo}" class="popup-img" alt="${escapeHtml(pt.nom)}"></a>` 
+      : "";
+
+    const descHtml = pt.description 
+      ? `<div class="popup-desc">${escapeHtml(pt.description)}</div>` 
+      : "";
+
+    const popupHtml = `
+      <div class="popup-content">
+        <span class="popup-badge" style="background:${color}">${escapeHtml(pt.libelle)}</span>
+        <div class="popup-title">${escapeHtml(pt.nom)}</div>
+        ${descHtml}
+        ${photoHtml}
+        <div class="popup-nav">
+          <a href="https://waze.com/ul?ll=${pt.lat},${pt.lng}&navigate=yes" target="_blank" rel="noopener" class="nav-waze">🚗 Waze</a>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${pt.lat},${pt.lng}" target="_blank" rel="noopener" class="nav-gmaps">🗺️ Maps</a>
+        </div>
+      </div>`;
+
+    marker.bindPopup(popupHtml);
+    markersCluster.addLayer(marker);
+    bounds.push([pt.lat, pt.lng]);
+  });
+
+  if (fitBounds && bounds.length > 0 && !initialBoundsFitted) {
+    map.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
+    initialBoundsFitted = true;
+  }
+}
+
+function renderFilters() {
+  const container = document.getElementById("filtersContainer");
+  container.innerHTML = "";
+
+  const counts = {};
+  allPoints.forEach(p => { counts[p.libelle] = (counts[p.libelle] || 0) + 1; });
+
+  Object.keys(counts).sort().forEach(lbl => {
+    const color = getColorForLabel(lbl);
+    const isActive = activeLabels.has(lbl);
+
+    const pill = document.createElement("div");
+    pill.className = `filter-pill ${isActive ? "" : "inactive"}`;
+    pill.style.backgroundColor = color;
+    pill.innerHTML = `<span>${escapeHtml(lbl)}</span> <span class="filter-count">${counts[lbl]}</span>`;
+
+    pill.addEventListener("click", () => {
+      if (activeLabels.has(lbl)) activeLabels.delete(lbl);
+      else activeLabels.add(lbl);
+      renderFilters();
+      renderMarkers(false);
+    });
+
+    container.appendChild(pill);
+  });
+}
+
+document.getElementById("btnShowAll").addEventListener("click", () => {
+  knownLabels.forEach(l => activeLabels.add(l));
+  renderFilters();
+  renderMarkers(false);
+});
+
+document.getElementById("btnHideAll").addEventListener("click", () => {
+  activeLabels.clear();
+  renderFilters();
+  renderMarkers(false);
+});
+
+// Envoi formulaire
+document.getElementById("gpsForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btnSubmit");
+  btn.disabled = true;
+  btn.textContent = "⏳ Enregistrement en cours...";
+
+  const selectVal = document.getElementById("libelleSelect").value;
+  const libelleFinal = selectVal === "__NEW__" 
+    ? document.getElementById("nouveauLibelle").value.trim() 
+    : selectVal;
+
+  const payload = {
+    nom: document.getElementById("nom").value.trim(),
+    libelle: libelleFinal,
+    lat: parseFloat(document.getElementById("lat").value),
+    lng: parseFloat(document.getElementById("lng").value),
+    description: document.getElementById("description").value.trim(),
+    photoBase64: compressedBase64
+  };
+
+  try {
+    const response = await fetch(GAS_WEBAPP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+
+    const res = await response.json();
+    if (res.status === "success") {
+      showToast("✅ Repère enregistré !");
+      document.getElementById("gpsForm").reset();
+      document.getElementById("nouveauLibelle").style.display = "none";
+      document.getElementById("previewBox").style.display = "none";
+      compressedBase64 = "";
+
+      closeAddModal();
+      knownLabels.add(libelleFinal);
+      activeLabels.add(libelleFinal);
+      await fetchPoints(false);
+      map.setView([payload.lat, payload.lng], 15);
+    } else {
+      showToast("Erreur : " + res.message);
+    }
+  } catch (err) {
+    showToast("Erreur réseau lors de l'envoi.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Enregistrer sur la carte";
+  }
+});
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  setTimeout(() => { t.style.display = "none"; }, 3200);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+// Enregistrement Service Worker PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
