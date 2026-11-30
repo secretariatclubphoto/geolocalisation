@@ -1,4 +1,4 @@
-const CACHE_NAME = 'carte-gps-i2k-v1';
+const CACHE_NAME = 'carte-gps-i2k-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -26,8 +26,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
-  // Toujours utiliser le réseau pour l'API Google Apps Script et les tuiles de carte
-  if (url.includes('script.google.com') || url.includes('openstreetmap.org') || event.request.method !== 'GET') {
+  if (url.includes('script.google.com') || url.includes('script.googleusercontent.com') || url.includes('openstreetmap.org') || event.request.method !== 'GET') {
     return;
   }
 
