@@ -15,8 +15,6 @@
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <!-- Google Material Symbols (Icônes vectorielles officielles style Google My Maps) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,1,0" />
 
   <style>
     :root {
@@ -89,24 +87,6 @@
 
     button, select, input, textarea, a {
       touch-action: manipulation;
-    }
-
-    .ms-icon {
-      font-family: 'Material Symbols Rounded';
-      font-weight: normal;
-      font-style: normal;
-      line-height: 1;
-      letter-spacing: normal;
-      text-transform: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      white-space: nowrap;
-      word-wrap: normal;
-      direction: ltr;
-      -webkit-font-smoothing: antialiased;
-      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
-      user-select: none;
     }
 
     .app-shell {
@@ -259,10 +239,11 @@
       transform: scale(1.15);
     }
 
-    .mymaps-dot .ms-icon {
-      font-size: 19px;
-      color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    .mymaps-dot img.maki-white {
+      width: 18px;
+      height: 18px;
+      filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+      display: block;
     }
 
     .mymaps-dot .emoji-fallback {
@@ -402,9 +383,10 @@
       transition: opacity 0.2s;
     }
 
-    .filter-pill .ms-icon {
-      font-size: 16px;
-      color: #ffffff;
+    .filter-pill img.maki-white {
+      width: 14px;
+      height: 14px;
+      filter: brightness(0) invert(1);
     }
 
     .filter-pill.inactive {
@@ -576,7 +558,7 @@
 
     .color-swatch {
       width: 100%;
-      aspect-ratio: 1;
+      height: 26px;
       border-radius: 6px;
       border: 2px solid transparent;
       cursor: pointer;
@@ -586,7 +568,7 @@
     .color-swatch.selected {
       border-color: #ffffff;
       box-shadow: 0 0 0 2px var(--accent);
-      transform: scale(1.12);
+      transform: scale(1.1);
     }
 
     .icon-cat-tabs {
@@ -626,39 +608,41 @@
     }
 
     .icon-picker-grid {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 6px;
-      max-height: 175px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      max-height: 170px;
       overflow-y: auto;
-      padding: 6px;
+      padding: 8px;
       background: var(--bg-input);
       border-radius: 10px;
       border: 1px solid var(--border);
     }
 
     .icon-choice {
-      aspect-ratio: 1;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
       border-radius: 50%;
       border: 2px solid transparent;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-main);
+      background: #4b5563;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.1s ease;
+      transition: transform 0.1s ease, background 0.15s ease;
     }
 
-    .icon-choice .ms-icon {
-      font-size: 21px;
+    .icon-choice img.maki-white {
+      width: 20px;
+      height: 20px;
+      filter: brightness(0) invert(1);
     }
 
     .icon-choice.selected {
       background: var(--accent);
-      color: var(--accent-contrast);
       border-color: #ffffff;
-      transform: scale(1.08);
+      transform: scale(1.1);
     }
 
     .btn-action {
@@ -717,9 +701,10 @@
       margin-bottom: 5px;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
     }
-    .popup-badge .ms-icon {
-      font-size: 14px;
-      color: #ffffff;
+    .popup-badge img.maki-white {
+      width: 13px;
+      height: 13px;
+      filter: brightness(0) invert(1);
     }
     .popup-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; color: var(--text-main); }
     .popup-desc { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.35; }
@@ -853,7 +838,7 @@
 
           <label style="font-size:0.72rem; margin-bottom:4px;">2. Choisir une icône :</label>
           <div class="icon-cat-tabs" id="iconCatTabs"></div>
-          <input type="text" class="icon-search-input" id="iconSearchInput" placeholder="Filtrer les icônes (ex: oiseau, montagne, vélo, photo...)">
+          <input type="text" class="icon-search-input" id="iconSearchInput" placeholder="Filtrer les icônes (ex: cerf, montagne, randonnee, photo...)">
           <div class="icon-picker-grid" id="iconPickerGrid"></div>
         </div>
       </div>
@@ -927,83 +912,85 @@ function setTheme(theme) {
 // --- CONFIGURATION BACKEND GOOGLE APPS SCRIPT ---
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbz37XxW4JDJHSxf-flKG73U1M4uagIpAOlsVx1dPEDnMc2UqIiTC4DB57acGOcZOdxeiw/exec";
 
-// --- CATALOGUE COMPLET D'ICÔNES GOOGLE MATERIAL SYMBOLS (STYLE MY MAPS) ---
+// --- BIBLIOTHÈQUE OFFICIELLE MAKI / GOOGLE MAPS ICONS (SVG) ---
+const MAKI_CDN = "https://cdn.jsdelivr.net/npm/@mapbox/maki@8.3.0/icons";
+
 const ICON_CATALOG = [
-  // Nature & Animaux
-  { icon: "cruelty_free", cat: "Nature & Animaux", tags: "animalier faune lapin cerf lievre" },
-  { icon: "flutter_dash", cat: "Nature & Animaux", tags: "oiseau ornithologie flamant guepier" },
-  { icon: "pets", cat: "Nature & Animaux", tags: "animaux empreinte mammifere chien" },
-  { icon: "raven", cat: "Nature & Animaux", tags: "oiseau rapace aigle corbeau" },
-  { icon: "bug_report", cat: "Nature & Animaux", tags: "insecte macro papillon scarabee" },
-  { icon: "emoji_nature", cat: "Nature & Animaux", tags: "abeille fleur macro nature" },
-  { icon: "forest", cat: "Nature & Animaux", tags: "foret bois arbres pin" },
-  { icon: "park", cat: "Nature & Animaux", tags: "arbre parc nature" },
-  { icon: "local_florist", cat: "Nature & Animaux", tags: "fleur flore botanique" },
-  { icon: "eco", cat: "Nature & Animaux", tags: "feuille plante nature" },
-  { icon: "grass", cat: "Nature & Animaux", tags: "herbe marais camargue roseaux" },
-  { icon: "water", cat: "Nature & Animaux", tags: "eau etang vagues mer littoral" },
+  // Animaux & Nature
+  { icon: "animal-shelter", cat: "Animaux & Nature", tags: "cerf animalier faune biche" },
+  { icon: "veterinary", cat: "Animaux & Nature", tags: "animal empreinte patte mammifere" },
+  { icon: "aquarium", cat: "Animaux & Nature", tags: "poisson eau fauna marine" },
+  { icon: "horse-riding", cat: "Animaux & Nature", tags: "cheval camargue manade" },
+  { icon: "park", cat: "Animaux & Nature", tags: "arbre foret pin nature" },
+  { icon: "park-alt1", cat: "Animaux & Nature", tags: "bois foret nature" },
+  { icon: "garden", cat: "Animaux & Nature", tags: "fleur flore botanique macro" },
+  { icon: "natural", cat: "Animaux & Nature", tags: "nature feuille plante" },
+  { icon: "wetland", cat: "Animaux & Nature", tags: "marais etang camargue roseliere" },
+  { icon: "water", cat: "Animaux & Nature", tags: "eau lac riviere" },
 
   // Paysage & Météo
-  { icon: "landscape", cat: "Paysage & Météo", tags: "montagne colline paysage relief" },
-  { icon: "terrain", cat: "Paysage & Météo", tags: "sommet montagne falaise calanque" },
-  { icon: "volcano", cat: "Paysage & Météo", tags: "volcan pic rocher" },
-  { icon: "beach_access", cat: "Paysage & Météo", tags: "plage cote littoral mer" },
-  { icon: "wb_sunny", cat: "Paysage & Météo", tags: "soleil lever coucher lumiere" },
-  { icon: "wb_twilight", cat: "Paysage & Météo", tags: "crepuscule aube heure doree" },
-  { icon: "nights_stay", cat: "Paysage & Météo", tags: "nuit lune etoiles astro" },
-  { icon: "star", cat: "Paysage & Météo", tags: "etoile voie lactee astro" },
-  { icon: "thunderstorm", cat: "Paysage & Météo", tags: "orage eclair foudre tempete" },
-  { icon: "cloud", cat: "Paysage & Météo", tags: "nuage ciel meteo" },
-  { icon: "air", cat: "Paysage & Météo", tags: "vent mistral" },
-  { icon: "visibility", cat: "Paysage & Météo", tags: "belvedere panorama point de vue" },
-
-  // Photo & Art
-  { icon: "photo_camera", cat: "Photo & Art", tags: "appareil photo spot prise de vue" },
-  { icon: "camera", cat: "Photo & Art", tags: "objectif diaphragme photo" },
-  { icon: "videocam", cat: "Photo & Art", tags: "video timelapse" },
-  { icon: "palette", cat: "Photo & Art", tags: "art street art graffiti couleur" },
-  { icon: "museum", cat: "Photo & Art", tags: "musee exposition galerie" },
-  { icon: "theater_comedy", cat: "Photo & Art", tags: "spectacle festival evenement" },
-  { icon: "music_note", cat: "Photo & Art", tags: "concert musique scene" },
-  { icon: "auto_awesome", cat: "Photo & Art", tags: "insolite magie lumiere" },
+  { icon: "mountain", cat: "Paysage & Météo", tags: "montagne paysage sommet" },
+  { icon: "volcano", cat: "Paysage & Météo", tags: "pic falaise relief" },
+  { icon: "beach", cat: "Paysage & Météo", tags: "plage littoral mer cote" },
+  { icon: "viewpoint", cat: "Paysage & Météo", tags: "belvedere panorama point de vue" },
+  { icon: "observation-tower", cat: "Paysage & Météo", tags: "affut observatoire tour" },
+  { icon: "lighthouse", cat: "Paysage & Météo", tags: "phare cote mer" },
+  { icon: "waterfall", cat: "Paysage & Météo", tags: "cascade chute eau" },
+  { icon: "hot-spring", cat: "Paysage & Météo", tags: "source thermale" },
+  { icon: "star", cat: "Paysage & Météo", tags: "nuit astro etoile voie lactee" },
+  { icon: "star-stroked", cat: "Paysage & Météo", tags: "etoile ciel nocturne" },
 
   // Sports & Loisirs
-  { icon: "hiking", cat: "Sports & Loisirs", tags: "randonnee marche sentier" },
-  { icon: "directions_run", cat: "Sports & Loisirs", tags: "course trail sport" },
-  { icon: "directions_bike", cat: "Sports & Loisirs", tags: "velo vtt cyclisme" },
-  { icon: "kayaking", cat: "Sports & Loisirs", tags: "kayak canoe riviere" },
-  { icon: "sailing", cat: "Sports & Loisirs", tags: "voile bateau mer regate" },
-  { icon: "surfing", cat: "Sports & Loisirs", tags: "surf glisse vague" },
-  { icon: "scuba_diving", cat: "Sports & Loisirs", tags: "plongee sous-marin" },
-  { icon: "paragliding", cat: "Sports & Loisirs", tags: "parapente vol libre" },
-  { icon: "skateboarding", cat: "Sports & Loisirs", tags: "skatepark skate glisse" },
-  { icon: "sports_motorsports", cat: "Sports & Loisirs", tags: "circuit course auto moto" },
-  { icon: "camping", cat: "Sports & Loisirs", tags: "bivouac tente camping" },
-  { icon: "local_fire_department", cat: "Sports & Loisirs", tags: "feu camp" },
+  { icon: "hiking", cat: "Sports & Loisirs", tags: "randonnee marche sentier sport" },
+  { icon: "pitch", cat: "Sports & Loisirs", tags: "course sportif athletisme" },
+  { icon: "bicycle", cat: "Sports & Loisirs", tags: "velo vtt cyclisme" },
+  { icon: "mountain-biking", cat: "Sports & Loisirs", tags: "vtt montagne sentier" },
+  { icon: "kayak", cat: "Sports & Loisirs", tags: "kayak canoe riviere" },
+  { icon: "sailing", cat: "Sports & Loisirs", tags: "voile bateau regate mer" },
+  { icon: "swimming", cat: "Sports & Loisirs", tags: "natation eau" },
+  { icon: "skiing", cat: "Sports & Loisirs", tags: "ski neige montagne" },
+  { icon: "skateboard", cat: "Sports & Loisirs", tags: "skatepark skate glisse" },
+  { icon: "racetrack", cat: "Sports & Loisirs", tags: "circuit course auto moto" },
+  { icon: "racetrack-boat", cat: "Sports & Loisirs", tags: "course nautique" },
+  { icon: "climbing", cat: "Sports & Loisirs", tags: "escalade falaise rocher" },
+  { icon: "golf", cat: "Sports & Loisirs", tags: "golf" },
+  { icon: "soccer", cat: "Sports & Loisirs", tags: "football stade sport" },
+  { icon: "tennis", cat: "Sports & Loisirs", tags: "tennis sport" },
+  { icon: "campsite", cat: "Sports & Loisirs", tags: "camping bivouac tente" },
+  { icon: "fire-station", cat: "Sports & Loisirs", tags: "feu camp" },
+  { icon: "picnic-site", cat: "Sports & Loisirs", tags: "pique-nique aire repos" },
 
-  // Lieux & Architecture
-  { icon: "location_city", cat: "Lieux & Architecture", tags: "ville urbain immeuble" },
-  { icon: "apartment", cat: "Lieux & Architecture", tags: "batiment architecture moderne" },
-  { icon: "castle", cat: "Lieux & Architecture", tags: "chateau patrimoine forteresse" },
-  { icon: "church", cat: "Lieux & Architecture", tags: "eglise chapelle abbaye" },
-  { icon: "account_balance", cat: "Lieux & Architecture", tags: "monument antique colonnes" },
-  { icon: "factory", cat: "Lieux & Architecture", tags: "friche usine industriel" },
-  { icon: "cottage", cat: "Lieux & Architecture", tags: "village cabanon maison" },
-  { icon: "fort", cat: "Lieux & Architecture", tags: "tour rempart fort" },
-  { icon: "bridge", cat: "Lieux & Architecture", tags: "pont viaduc" },
-  { icon: "lighthouse", cat: "Lieux & Architecture", tags: "phare cote mer" },
-  { icon: "windmill", cat: "Lieux & Architecture", tags: "moulin eolienne" },
-  { icon: "restaurant", cat: "Lieux & Architecture", tags: "restaurant gastronomie pause" },
+  // Photo, Art & Lieux
+  { icon: "camera", cat: "Photo & Lieux", tags: "appareil photo spot prise de vue" },
+  { icon: "attraction", cat: "Photo & Lieux", tags: "photo curiosite point interet" },
+  { icon: "art-gallery", cat: "Photo & Lieux", tags: "art galerie street art" },
+  { icon: "museum", cat: "Photo & Lieux", tags: "musee exposition culture" },
+  { icon: "theatre", cat: "Photo & Lieux", tags: "spectacle festival evenement" },
+  { icon: "music", cat: "Photo & Lieux", tags: "concert musique" },
+  { icon: "castle", cat: "Photo & Lieux", tags: "chateau patrimoine forteresse" },
+  { icon: "monument", cat: "Photo & Lieux", tags: "monument patrimoine" },
+  { icon: "religious-christian", cat: "Photo & Lieux", tags: "eglise chapelle abbaye" },
+  { icon: "city", cat: "Photo & Lieux", tags: "ville urbain immeubles" },
+  { icon: "building", cat: "Photo & Lieux", tags: "batiment architecture" },
+  { icon: "industry", cat: "Photo & Lieux", tags: "friche usine industriel" },
+  { icon: "bridge", cat: "Photo & Lieux", tags: "pont viaduc" },
+  { icon: "windmill", cat: "Photo & Lieux", tags: "moulin" },
+  { icon: "restaurant", cat: "Photo & Lieux", tags: "restaurant gastronomie" },
+  { icon: "cafe", cat: "Photo & Lieux", tags: "cafe pause" },
 
-  // Accès & Transports
-  { icon: "local_parking", cat: "Accès & Transports", tags: "parking stationnement voiture" },
-  { icon: "directions_car", cat: "Accès & Transports", tags: "voiture route acces" },
-  { icon: "directions_boat", cat: "Accès & Transports", tags: "port bateau embarcadere" },
-  { icon: "train", cat: "Accès & Transports", tags: "train gare voie ferree" },
-  { icon: "flight", cat: "Accès & Transports", tags: "avion aeroport spotting" },
-  { icon: "place", cat: "Accès & Transports", tags: "repere point gps" },
-  { icon: "flag", cat: "Accès & Transports", tags: "drapeau depart arrivee" },
-  { icon: "info", cat: "Accès & Transports", tags: "information conseil" }
+  // Accès & Formes
+  { icon: "parking", cat: "Accès & Formes", tags: "parking stationnement voiture" },
+  { icon: "car", cat: "Accès & Formes", tags: "voiture route acces" },
+  { icon: "harbor", cat: "Accès & Formes", tags: "port bateau ancre" },
+  { icon: "ferry", cat: "Accès & Formes", tags: "ferry bac traversier" },
+  { icon: "rail", cat: "Accès & Formes", tags: "train gare" },
+  { icon: "airport", cat: "Accès & Formes", tags: "avion aeroport spotting" },
+  { icon: "marker", cat: "Accès & Formes", tags: "repere point gps" },
+  { icon: "circle", cat: "Accès & Formes", tags: "rond cercle point" },
+  { icon: "square", cat: "Accès & Formes", tags: "carre forme" },
+  { icon: "triangle", cat: "Accès & Formes", tags: "triangle sommet" },
+  { icon: "heart", cat: "Accès & Formes", tags: "favori coup de coeur" },
+  { icon: "information", cat: "Accès & Formes", tags: "information insolite" }
 ];
 
 // --- PALETTE COULEURS GOOGLE MY MAPS (10 PÂLES + 10 VIVES) ---
@@ -1014,7 +1001,7 @@ const MYMAPS_COLORS = [
   "#00acc1", "#2e7d32", "#7cb342", "#f9a825", "#e65100"
 ];
 
-let selectedNewIcon = "cruelty_free";
+let selectedNewIcon = "animal-shelter";
 let selectedNewColor = "#2e7d32";
 let activeIconCategory = "Tout";
 
@@ -1022,10 +1009,10 @@ let map, markersLayer;
 let allPoints = [];
 let activeLabels = new Set();
 let libellesMap = {
-  "Animalier": { icone: "cruelty_free", couleur: "#2e7d32" },
-  "Paysage": { icone: "landscape", couleur: "#f9a825" },
+  "Animalier": { icone: "animal-shelter", couleur: "#2e7d32" },
+  "Paysage": { icone: "mountain", couleur: "#f9a825" },
   "Sport": { icone: "hiking", couleur: "#e65100" },
-  "Spot Photo": { icone: "photo_camera", couleur: "#1e88e5" }
+  "Spot Photo": { icone: "camera", couleur: "#1e88e5" }
 };
 let initialBoundsFitted = false;
 let compressedBase64 = "";
@@ -1036,29 +1023,30 @@ let userMarker = null;
 let userAccuracyCircle = null;
 let lastKnownUserLatLng = null;
 
-// Rendu universel d'une icône (Material Symbol, ancien nom ou émoji)
+// Rendu universel d'une icône Maki (SVG blanc) ou émoji existant
 function renderIconHtml(iconName) {
   const legacyMap = {
-    deer: "cruelty_free",
-    bird: "flutter_dash",
-    mountain: "landscape",
-    camera: "photo_camera",
-    tree: "forest",
-    sun: "wb_sunny",
-    city: "location_city",
-    binoculars: "visibility",
-    bike: "directions_bike",
-    car: "directions_car",
-    parking: "local_parking",
-    boat: "directions_boat",
-    flower: "local_florist",
-    camp: "camping",
-    pin: "place"
+    deer: "animal-shelter",
+    cruelty_free: "animal-shelter",
+    bird: "wetland",
+    flutter_dash: "wetland",
+    landscape: "mountain",
+    photo_camera: "camera",
+    forest: "park",
+    wb_sunny: "viewpoint",
+    location_city: "city",
+    visibility: "viewpoint",
+    directions_bike: "bicycle",
+    directions_car: "car",
+    local_parking: "parking",
+    directions_boat: "harbor",
+    local_florist: "garden",
+    camping: "campsite",
+    place: "marker"
   };
-  const resolved = legacyMap[iconName] || iconName || "photo_camera";
-  // Si c'est un identifiant ASCII (Material Symbol), on affiche le pictogramme vectoriel Google
-  if (/^[a-z0-9_]+$/i.test(resolved)) {
-    return `<span class="ms-icon">${escapeHtml(resolved)}</span>`;
+  const resolved = legacyMap[iconName] || iconName || "camera";
+  if (/^[a-z0-9-]+$/i.test(resolved)) {
+    return `<img src="${MAKI_CDN}/${escapeHtml(resolved)}.svg" class="maki-white" alt="">`;
   }
   return `<span class="emoji-fallback">${escapeHtml(resolved)}</span>`;
 }
@@ -1268,10 +1256,10 @@ btnLocateMe.addEventListener("click", () => {
 function getLabelStyle(label) {
   if (libellesMap[label]) return libellesMap[label];
   const low = label.toLowerCase();
-  if (low.includes("nature") || low.includes("animal") || low.includes("faune")) return { icone: "cruelty_free", couleur: "#2e7d32" };
-  if (low.includes("paysage") || low.includes("montagne")) return { icone: "landscape", couleur: "#f9a825" };
+  if (low.includes("nature") || low.includes("animal") || low.includes("faune")) return { icone: "animal-shelter", couleur: "#2e7d32" };
+  if (low.includes("paysage") || low.includes("montagne")) return { icone: "mountain", couleur: "#f9a825" };
   if (low.includes("sport") || low.includes("rando")) return { icone: "hiking", couleur: "#e65100" };
-  return { icone: "photo_camera", couleur: "#1e88e5" };
+  return { icone: "camera", couleur: "#1e88e5" };
 }
 
 // PASTILLE RONDE CENTRÉE SUR LES COORDONNÉES GPS (STYLE GOOGLE MY MAPS)
@@ -1421,7 +1409,7 @@ function fetchPoints(isManual = false) {
       if (Array.isArray(json.libelles) && json.libelles.length > 0) {
         const updatedMap = {};
         json.libelles.forEach(item => {
-          updatedMap[item.nom] = { icone: item.icone || "photo_camera", couleur: item.couleur || "#1e88e5" };
+          updatedMap[item.nom] = { icone: item.icone || "camera", couleur: item.couleur || "#1e88e5" };
           if (isFirstLoad) activeLabels.add(item.nom);
         });
         libellesMap = updatedMap;
@@ -1569,7 +1557,7 @@ document.getElementById("gpsForm").addEventListener("submit", async (e) => {
 
   const iconeFinal = selectVal === "__NEW__"
     ? selectedNewIcon
-    : (libellesMap[libelleFinal]?.icone || "photo_camera");
+    : (libellesMap[libelleFinal]?.icone || "camera");
 
   const couleurFinal = selectVal === "__NEW__"
     ? selectedNewColor
