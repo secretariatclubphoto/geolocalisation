@@ -223,12 +223,49 @@
       transition: filter 0.3s ease;
     }
 
-    /* BOUTON FLOTTANT "+" (FAB) */
-    .fab-add {
+    /* GROUPE DE BOUTONS FLOTTANTS (CENTRAGE GPS + AJOUT) */
+    .fab-stack {
       position: absolute;
       bottom: 20px;
-      right: 18px;
+      right: 16px;
       z-index: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .fab-locate {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-bar);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .fab-locate.tracking {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.35), 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    body.theme-night .fab-locate.tracking {
+      background: #991b1b;
+      color: #fca5a5;
+      border-color: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.3);
+    }
+
+    .fab-add {
       width: 58px;
       height: 58px;
       border-radius: 50%;
@@ -246,8 +283,31 @@
       transition: transform 0.15s ease;
     }
 
-    .fab-add:active {
+    .fab-add:active, .fab-locate:active {
       transform: scale(0.92);
+    }
+
+    /* MARQUEUR POSITION GPS UTILISATEUR */
+    .user-gps-dot {
+      width: 18px;
+      height: 18px;
+      background: #0284c7;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(2, 132, 199, 0.8);
+      animation: gpsPulse 2s infinite;
+    }
+
+    body.theme-night .user-gps-dot {
+      background: #ef4444;
+      border-color: #fca5a5;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+    }
+
+    @keyframes gpsPulse {
+      0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7); }
+      70% { box-shadow: 0 0 0 14px rgba(2, 132, 199, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0); }
     }
 
     /* BARRE DES FILTRES EN BAS */
@@ -317,7 +377,7 @@
       cursor: pointer;
     }
 
-    /* MODALE D'AJOUT (TIROIR / FENÊTRE SUPERPOSÉE) */
+    /* MODALE D'AJOUT */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -329,9 +389,7 @@
       padding: 10px;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     @media (min-width: 561px) {
       .modal-backdrop { align-items: center; }
@@ -547,7 +605,12 @@
   <!-- CARTE EN DIRECT PLEIN ÉCRAN -->
   <div class="map-wrapper">
     <div id="map"></div>
-    <button type="button" class="fab-add" id="btnOpenAdd" aria-label="Ajouter un repère GPS" title="Ajouter un repère">+</button>
+
+    <!-- BOUTONS FLOTTANTS : CENTRAGE GPS + AJOUTER -->
+    <div class="fab-stack">
+      <button type="button" class="fab-locate" id="btnLocateMe" aria-label="Centrer sur ma position GPS" title="Ma position GPS en temps réel">🎯</button>
+      <button type="button" class="fab-add" id="btnOpenAdd" aria-label="Ajouter un repère GPS" title="Ajouter un repère">+</button>
+    </div>
   </div>
 
   <!-- BARRE DES FILTRES EN BAS -->
@@ -678,6 +741,12 @@ let knownLabels = new Set(DEFAULT_LABELS);
 let initialBoundsFitted = false;
 let compressedBase64 = "";
 
+// Variables suivi GPS temps réel
+let gpsWatchId = null;
+let userMarker = null;
+let userAccuracyCircle = null;
+let lastKnownUserLatLng = null;
+
 // --- GESTION DE LA MODALE D'AJOUT ---
 const addModal = document.getElementById("addModal");
 
@@ -685,6 +754,9 @@ function openAddModal(latVal = null, lngVal = null) {
   if (latVal !== null && lngVal !== null) {
     document.getElementById("lat").value = latVal.toFixed(6);
     document.getElementById("lng").value = lngVal.toFixed(6);
+  } else if (lastKnownUserLatLng && !document.getElementById("lat").value) {
+    document.getElementById("lat").value = lastKnownUserLatLng[0].toFixed(6);
+    document.getElementById("lng").value = lastKnownUserLatLng[1].toFixed(6);
   }
   addModal.classList.add("open");
 }
@@ -722,12 +794,82 @@ function initMap() {
   });
   map.addLayer(markersCluster);
 
-  // Appui long (mobile) ou clic droit (PC) sur la carte -> ouvre l'ajout aux coordonnées touchées
   map.on('contextmenu', (e) => {
     openAddModal(e.latlng.lat, e.latlng.lng);
     showToast("📍 Coordonnées capturées sur la carte");
   });
 }
+
+// --- SUIVI GPS TEMPS RÉEL SUR LA CARTE (BOUTON 🎯) ---
+const btnLocateMe = document.getElementById("btnLocateMe");
+
+btnLocateMe.addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    showToast("Géolocalisation non supportée sur cet appareil.");
+    return;
+  }
+
+  // Si déjà actif -> arrêt du suivi
+  if (gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+    btnLocateMe.classList.remove("tracking");
+    if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
+    if (userAccuracyCircle) { map.removeLayer(userAccuracyCircle); userAccuracyCircle = null; }
+    showToast("Suivi GPS désactivé");
+    return;
+  }
+
+  // Démarrage du suivi temps réel
+  btnLocateMe.classList.add("tracking");
+  showToast("📡 Recherche satellite GPS...");
+  let firstFix = true;
+
+  gpsWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const acc = pos.coords.accuracy;
+      lastKnownUserLatLng = [lat, lng];
+
+      if (!userMarker) {
+        const dotIcon = L.divIcon({
+          className: "",
+          html: '<div class="user-gps-dot"></div>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+        userMarker = L.marker([lat, lng], { icon: dotIcon, zIndexOffset: 1000 })
+          .bindPopup("📍 Vous êtes ici")
+          .addTo(map);
+        userAccuracyCircle = L.circle([lat, lng], {
+          radius: acc,
+          color: "#0284c7",
+          fillColor: "#0284c7",
+          fillOpacity: 0.15,
+          weight: 1
+        }).addTo(map);
+      } else {
+        userMarker.setLatLng([lat, lng]);
+        userAccuracyCircle.setLatLng([lat, lng]).setRadius(acc);
+      }
+
+      if (firstFix) {
+        map.setView([lat, lng], 16);
+        showToast(`✅ Position centrée (±${Math.round(acc)} m)`);
+        firstFix = false;
+      } else {
+        map.panTo([lat, lng]);
+      }
+    },
+    (err) => {
+      btnLocateMe.classList.remove("tracking");
+      gpsWatchId = null;
+      showToast("Erreur GPS : " + err.message);
+    },
+    { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 }
+  );
+});
 
 function getColorForLabel(label) {
   let hash = 0;
@@ -752,7 +894,7 @@ function createColoredIcon(color) {
   });
 }
 
-// Géolocalisation smartphone
+// Géolocalisation dans le formulaire d'ajout
 document.getElementById("btnGeoloc").addEventListener("click", () => {
   if (!navigator.geolocation) {
     showToast("Géolocalisation non supportée.");
@@ -933,7 +1075,7 @@ function renderMarkers(fitBounds = false) {
     bounds.push([pt.lat, pt.lng]);
   });
 
-  if (fitBounds && bounds.length > 0 && !initialBoundsFitted) {
+  if (fitBounds && bounds.length > 0 && !initialBoundsFitted && gpsWatchId === null) {
     map.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
     initialBoundsFitted = true;
   }
