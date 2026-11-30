@@ -1,4 +1,4 @@
-const CACHE_NAME = 'carte-gps-i2k-v7';
+const CACHE_NAME = 'carte-gps-i2k-v8';
 const ASSETS = [
   './',
   './index.html',
