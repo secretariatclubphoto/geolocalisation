@@ -223,7 +223,33 @@
       transition: filter 0.3s ease;
     }
 
-    /* GROUPE DE BOUTONS FLOTTANTS (CENTRAGE GPS + AJOUT) */
+    /* MARQUEUR PERSONNALISÉ AVEC ICÔNE ÉMOJI */
+    .custom-pin {
+      position: relative;
+      width: 34px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .custom-pin svg {
+      position: absolute;
+      inset: 0;
+      width: 34px;
+      height: 44px;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+    }
+
+    .custom-pin-emoji {
+      position: relative;
+      z-index: 2;
+      font-size: 15px;
+      line-height: 1;
+      margin-top: -9px;
+    }
+
+    /* GROUPE DE BOUTONS FLOTTANTS */
     .fab-stack {
       position: absolute;
       bottom: 20px;
@@ -344,7 +370,7 @@
       gap: 5px;
       padding: 5px 10px;
       border-radius: 99px;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
@@ -473,17 +499,38 @@
 
     .btn-gps {
       width: 100%;
-      min-height: 42px;
+      min-height: 44px;
       background: var(--sharp-soft);
       color: var(--sharp);
       border: 1px solid var(--sharp);
       border-radius: 10px;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
     }
 
+    .gps-status-badge {
+      display: none;
+      background: var(--sharp-soft);
+      color: var(--sharp);
+      border: 1px solid var(--sharp);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
     #pasteCoords { border-style: dashed; border-color: var(--accent); }
+
+    .new-lib-box {
+      display: none;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-box);
+      border: 1px solid var(--border);
+    }
 
     .btn-action {
       width: 100%;
@@ -534,7 +581,7 @@
       padding: 2px 8px;
       border-radius: 99px;
       color: #fff;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
       margin-bottom: 4px;
     }
@@ -581,7 +628,8 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
       z-index: 3000;
       display: none;
-      white-space: nowrap;
+      max-width: 92vw;
+      text-align: center;
     }
   </style>
 </head>
@@ -616,7 +664,7 @@
   <!-- BARRE DES FILTRES EN BAS -->
   <div class="bottom-filters">
     <div class="filters-header">
-      <span>Catégories affichées (appui long sur carte = ajouter)</span>
+      <span>Libellés affichés (appui long sur carte = ajouter)</span>
       <div style="display:flex; gap:5px;">
         <button type="button" class="btn-xs" id="btnShowAll">Tout</button>
         <button type="button" class="btn-xs" id="btnHideAll">Aucun</button>
@@ -637,13 +685,14 @@
     <form id="gpsForm">
       <div class="field">
         <label for="nom">Titre / Nom du lieu *</label>
-        <input type="text" id="nom" placeholder="Ex: Affût guêpiers, Spot Voie Lactée..." required>
+        <input type="text" id="nom" placeholder="Ex: Salin du lion, Affût guêpiers..." required>
       </div>
 
       <div class="field">
         <label>Coordonnées GPS *</label>
         <div class="gps-actions">
           <button type="button" class="btn-gps" id="btnGeoloc">📡 Ma position GPS actuelle</button>
+          <div class="gps-status-badge" id="gpsStatusBadge"></div>
           <input type="text" id="pasteCoords" placeholder="Ou coller '43.4567, 5.2345' (Google Maps)">
         </div>
         <div class="row-2">
@@ -653,14 +702,21 @@
       </div>
 
       <div class="field">
-        <label for="libelleSelect">Catégorie (Optionnel)</label>
+        <label for="libelleSelect">Libellé (Catégorie unique - Optionnel)</label>
         <select id="libelleSelect"></select>
-        <input type="text" id="nouveauLibelle" placeholder="Nom du nouveau libellé..." style="display:none; margin-top:8px;">
+        <div class="new-lib-box" id="newLibBox">
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="text" id="nouveauLibelle" placeholder="Nom du libellé...">
+            <input type="text" id="nouvelIcone" placeholder="Icône (ex: 🦩)" maxlength="4" value="📍">
+          </div>
+          <label style="font-size:0.72rem;">Couleur du marqueur :</label>
+          <input type="color" id="nouvelleCouleur" value="#0055a5" style="width:100%; height:36px; border:none; background:none; cursor:pointer;">
+        </div>
       </div>
 
       <div class="field">
         <label for="description">Notes de terrain (Optionnel)</label>
-        <textarea id="description" rows="2" placeholder="Stationnement, orientation lever/coucher..."></textarea>
+        <textarea id="description" rows="2" placeholder="Espèces observées, lumière, accès..."></textarea>
       </div>
 
       <div class="field">
@@ -728,7 +784,6 @@ function setTheme(theme) {
 // --- CONFIGURATION BACKEND GOOGLE APPS SCRIPT ---
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxf84HkeJalqmRjq-CyiveJ8d8M6l21z9WMu6PVsqg879g02-Its_5nPc8Ghb34zXo6WQ/exec";
 
-const DEFAULT_LABELS = ["Spot Photo", "Faune / Affût", "Paysage", "Astrophotographie", "Parking / Accès"];
 const PALETTE = [
   "#0055a5", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6",
   "#ec4899", "#14b8a6", "#f97316", "#6366f1", "#84cc16"
@@ -737,7 +792,14 @@ const PALETTE = [
 let map, markersCluster;
 let allPoints = [];
 let activeLabels = new Set();
-let knownLabels = new Set(DEFAULT_LABELS);
+// Dictionnaire { nomLibelle: { icone: '🦅', couleur: '#10b981' } }
+let libellesMap = {
+  "Spot Photo": { icone: "📷", couleur: "#0055a5" },
+  "Faune": { icone: "🦅", couleur: "#10b981" },
+  "Paysage": { icone: "🏞️", couleur: "#f59e0b" },
+  "Astrophotographie": { icone: "🌌", couleur: "#8b5cf6" },
+  "Parking / Accès": { icone: "🅿️", couleur: "#64748b" }
+};
 let initialBoundsFitted = false;
 let compressedBase64 = "";
 
@@ -749,14 +811,22 @@ let lastKnownUserLatLng = null;
 
 // --- GESTION DE LA MODALE D'AJOUT ---
 const addModal = document.getElementById("addModal");
+const gpsStatusBadge = document.getElementById("gpsStatusBadge");
+
+function setGpsBadge(msg) {
+  gpsStatusBadge.textContent = msg;
+  gpsStatusBadge.style.display = "block";
+}
 
 function openAddModal(latVal = null, lngVal = null) {
   if (latVal !== null && lngVal !== null) {
     document.getElementById("lat").value = latVal.toFixed(6);
     document.getElementById("lng").value = lngVal.toFixed(6);
-  } else if (lastKnownUserLatLng && !document.getElementById("lat").value) {
+    setGpsBadge(`📍 Point sélectionné : ${latVal.toFixed(5)}, ${lngVal.toFixed(5)}`);
+  } else if (lastKnownUserLatLng) {
     document.getElementById("lat").value = lastKnownUserLatLng[0].toFixed(6);
     document.getElementById("lng").value = lastKnownUserLatLng[1].toFixed(6);
+    setGpsBadge(`✅ Position GPS pré-remplie : ${lastKnownUserLatLng[0].toFixed(5)}, ${lastKnownUserLatLng[1].toFixed(5)}`);
   }
   addModal.classList.add("open");
 }
@@ -869,49 +939,67 @@ btnLocateMe.addEventListener("click", () => {
   );
 });
 
-function getColorForLabel(label) {
+function getLabelStyle(label) {
+  if (libellesMap[label]) return libellesMap[label];
   let hash = 0;
   for (let i = 0; i < label.length; i++) {
     hash = label.charCodeAt(i) + ((hash << 5) - hash);
   }
-  return PALETTE[Math.abs(hash) % PALETTE.length];
+  return {
+    icone: "📍",
+    couleur: PALETTE[Math.abs(hash) % PALETTE.length]
+  };
 }
 
-function createColoredIcon(color) {
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="28" height="42">
-      <path fill="${color}" stroke="#ffffff" stroke-width="2" d="M12 1C6.48 1 2 5.48 2 11c0 7.5 10 23 10 23s10-15.5 10-23c0-5.52-4.48-10-10-10z"/>
-      <circle cx="12" cy="11" r="4" fill="#ffffff"/>
-    </svg>`;
+function createColoredIcon(style) {
+  const html = `
+    <div class="custom-pin">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 44">
+        <path fill="${style.couleur}" stroke="#ffffff" stroke-width="2" d="M17 1C8.72 1 2 7.72 2 16c0 10.5 15 26 15 26s15-15.5 15-26c0-8.28-6.72-15-15-15z"/>
+        <circle cx="17" cy="15" r="10" fill="rgba(255,255,255,0.92)"/>
+      </svg>
+      <span class="custom-pin-emoji">${escapeHtml(style.icone)}</span>
+    </div>`;
   return L.divIcon({
     className: "",
-    html: svg,
-    iconSize: [28, 42],
-    iconAnchor: [14, 42],
-    popupAnchor: [0, -38]
+    html: html,
+    iconSize: [34, 44],
+    iconAnchor: [17, 44],
+    popupAnchor: [0, -40]
   });
 }
 
-// Géolocalisation dans le formulaire d'ajout
+// Géolocalisation dans le formulaire d'ajout avec confirmation claire
 document.getElementById("btnGeoloc").addEventListener("click", () => {
   if (!navigator.geolocation) {
-    showToast("Géolocalisation non supportée.");
+    showToast("Géolocalisation non supportée sur ce téléphone.");
     return;
   }
   const btn = document.getElementById("btnGeoloc");
-  btn.textContent = "⏳ Acquisition satellite...";
+  btn.textContent = "⏳ Acquisition GPS en cours...";
+  gpsStatusBadge.style.display = "none";
+
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      document.getElementById("lat").value = pos.coords.latitude.toFixed(6);
-      document.getElementById("lng").value = pos.coords.longitude.toFixed(6);
-      btn.textContent = "✅ Position GPS acquise";
-      setTimeout(() => btn.textContent = "📡 Ma position GPS actuelle", 2500);
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy);
+      lastKnownUserLatLng = [lat, lng];
+
+      document.getElementById("lat").value = lat.toFixed(6);
+      document.getElementById("lng").value = lng.toFixed(6);
+
+      btn.textContent = "✅ Position GPS capturée !";
+      setGpsBadge(`✅ Coordonnées prises : ${lat.toFixed(5)}, ${lng.toFixed(5)} (précision ±${acc} m)`);
+      setTimeout(() => { btn.textContent = "📡 Actualiser ma position GPS"; }, 3000);
     },
     (err) => {
-      showToast("Erreur GPS : " + err.message);
       btn.textContent = "📡 Ma position GPS actuelle";
+      let msg = "Activez la localisation (GPS) sur votre téléphone.";
+      if (err.code === 1) msg = "Permission GPS refusée dans le navigateur.";
+      showToast("❌ " + msg);
     },
-    { enableHighAccuracy: true, timeout: 10000 }
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
   );
 });
 
@@ -919,44 +1007,47 @@ document.getElementById("btnGeoloc").addEventListener("click", () => {
 document.getElementById("pasteCoords").addEventListener("input", (e) => {
   const match = e.target.value.trim().match(/(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)/);
   if (match) {
-    document.getElementById("lat").value = parseFloat(match[1]);
-    document.getElementById("lng").value = parseFloat(match[2]);
-    showToast("Coordonnées extraites !");
+    const lat = parseFloat(match[1]);
+    const lng = parseFloat(match[2]);
+    document.getElementById("lat").value = lat;
+    document.getElementById("lng").value = lng;
+    setGpsBadge(`✅ Coordonnées collées : ${lat}, ${lng}`);
   }
 });
 
-// Libellés dynamiques (facultatif)
+// Libellés dynamiques (1 seule catégorie + icône)
 function populateLabelSelect() {
   const select = document.getElementById("libelleSelect");
   const currentVal = select.value;
   select.innerHTML = "";
 
-  Array.from(knownLabels).sort().forEach(lbl => {
+  Object.keys(libellesMap).sort().forEach(lbl => {
+    const style = libellesMap[lbl];
     const opt = document.createElement("option");
     opt.value = lbl;
-    opt.textContent = lbl;
+    opt.textContent = `${style.icone} ${lbl}`;
     select.appendChild(opt);
   });
 
   const newOpt = document.createElement("option");
   newOpt.value = "__NEW__";
-  newOpt.textContent = "+ Créer un nouveau libellé...";
+  newOpt.textContent = "➕ Créer un nouveau libellé avec icône...";
   select.appendChild(newOpt);
 
-  if (currentVal && (knownLabels.has(currentVal) || currentVal === "__NEW__")) {
+  if (currentVal && (libellesMap[currentVal] || currentVal === "__NEW__")) {
     select.value = currentVal;
-  } else {
+  } else if (libellesMap["Spot Photo"]) {
     select.value = "Spot Photo";
   }
 }
 
 document.getElementById("libelleSelect").addEventListener("change", (e) => {
-  const inputNew = document.getElementById("nouveauLibelle");
+  const box = document.getElementById("newLibBox");
   if (e.target.value === "__NEW__") {
-    inputNew.style.display = "block";
-    inputNew.focus();
+    box.style.display = "block";
+    document.getElementById("nouveauLibelle").focus();
   } else {
-    inputNew.style.display = "none";
+    box.style.display = "none";
   }
 });
 
@@ -1001,7 +1092,7 @@ document.getElementById("photoInput").addEventListener("change", (e) => {
   reader.readAsDataURL(file);
 });
 
-// Lecture des points depuis Google Apps Script via JSONP (sans blocage CORS)
+// Lecture des points et des libellés depuis Google Apps Script via JSONP
 function fetchPoints(isManual = false) {
   const btnRefresh = document.getElementById("btnRefresh");
   if (isManual) btnRefresh.textContent = "⏳";
@@ -1012,14 +1103,24 @@ function fetchPoints(isManual = false) {
       allPoints = json.data;
       document.getElementById("totalCount").textContent = allPoints.length;
 
-      allPoints.forEach(p => {
-        if (p.libelle && !knownLabels.has(p.libelle)) {
-          knownLabels.add(p.libelle);
-          activeLabels.add(p.libelle);
-        }
-      });
+      // Récupérer les libellés et icônes configurés dans l'onglet "Libelles"
+      if (Array.isArray(json.libelles) && json.libelles.length > 0) {
+        const updatedMap = {};
+        json.libelles.forEach(item => {
+          updatedMap[item.nom] = { icone: item.icone || "📍", couleur: item.couleur || "#0055a5" };
+          if (isFirstLoad) activeLabels.add(item.nom);
+        });
+        libellesMap = updatedMap;
+      }
 
-      if (isFirstLoad) knownLabels.forEach(l => activeLabels.add(l));
+      // Ajouter d'éventuels libellés présents uniquement sur les points
+      allPoints.forEach(p => {
+        const lbl = p.libelle || "Spot Photo";
+        if (!libellesMap[lbl]) {
+          libellesMap[lbl] = getLabelStyle(lbl);
+        }
+        if (isFirstLoad) activeLabels.add(lbl);
+      });
 
       populateLabelSelect();
       renderFilters();
@@ -1040,10 +1141,10 @@ function fetchPoints(isManual = false) {
     script.remove();
   };
 
-  script.src = `${GAS_WEBAPP_URL}?callback=${cbName}`;
+  script.src = `${GAS_WEBAPP_URL}?callback=${cbName}&t=${Date.now()}`;
   script.onerror = () => {
     if (isManual) {
-      showToast("Erreur de connexion au serveur GAS.");
+      showToast("Erreur de connexion au serveur Google.");
       btnRefresh.textContent = "🔄";
     }
     delete window[cbName];
@@ -1063,8 +1164,8 @@ function renderMarkers(fitBounds = false) {
     const lbl = pt.libelle || "Spot Photo";
     if (!activeLabels.has(lbl)) return;
 
-    const color = getColorForLabel(lbl);
-    const marker = L.marker([pt.lat, pt.lng], { icon: createColoredIcon(color) });
+    const style = getLabelStyle(lbl);
+    const marker = L.marker([pt.lat, pt.lng], { icon: createColoredIcon(style) });
 
     const photoHtml = (pt.photo && pt.photo.startsWith("http"))
       ? `<a href="${pt.photo}" target="_blank" rel="noopener"><img src="${pt.photo}" class="popup-img" alt="${escapeHtml(pt.nom)}"></a>` 
@@ -1076,7 +1177,7 @@ function renderMarkers(fitBounds = false) {
 
     const popupHtml = `
       <div class="popup-content">
-        <span class="popup-badge" style="background:${color}">${escapeHtml(lbl)}</span>
+        <span class="popup-badge" style="background:${style.couleur}">${escapeHtml(style.icone)} ${escapeHtml(lbl)}</span>
         <div class="popup-title">${escapeHtml(pt.nom)}</div>
         ${descHtml}
         ${photoHtml}
@@ -1108,13 +1209,13 @@ function renderFilters() {
   });
 
   Object.keys(counts).sort().forEach(lbl => {
-    const color = getColorForLabel(lbl);
+    const style = getLabelStyle(lbl);
     const isActive = activeLabels.has(lbl);
 
     const pill = document.createElement("div");
     pill.className = `filter-pill ${isActive ? "" : "inactive"}`;
-    pill.style.backgroundColor = color;
-    pill.innerHTML = `<span>${escapeHtml(lbl)}</span> <span class="filter-count">${counts[lbl]}</span>`;
+    pill.style.backgroundColor = style.couleur;
+    pill.innerHTML = `<span>${escapeHtml(style.icone)} ${escapeHtml(lbl)}</span> <span class="filter-count">${counts[lbl]}</span>`;
 
     pill.addEventListener("click", () => {
       if (activeLabels.has(lbl)) activeLabels.delete(lbl);
@@ -1128,7 +1229,7 @@ function renderFilters() {
 }
 
 document.getElementById("btnShowAll").addEventListener("click", () => {
-  knownLabels.forEach(l => activeLabels.add(l));
+  Object.keys(libellesMap).forEach(l => activeLabels.add(l));
   renderFilters();
   renderMarkers(false);
 });
@@ -1139,7 +1240,7 @@ document.getElementById("btnHideAll").addEventListener("click", () => {
   renderMarkers(false);
 });
 
-// Envoi formulaire (seuls Titre et Coordonnées sont obligatoires)
+// Envoi formulaire (Titre + Coordonnées obligatoires ; envoi POST + repli JSONP)
 document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("btnSubmit");
@@ -1153,9 +1254,19 @@ document.getElementById("gpsForm").addEventListener("submit", async (e) => {
 
   if (!libelleFinal) libelleFinal = "Spot Photo";
 
+  const iconeFinal = selectVal === "__NEW__"
+    ? (document.getElementById("nouvelIcone").value.trim() || "📍")
+    : (libellesMap[libelleFinal]?.icone || "📍");
+
+  const couleurFinal = selectVal === "__NEW__"
+    ? document.getElementById("nouvelleCouleur").value
+    : (libellesMap[libelleFinal]?.couleur || "#0055a5");
+
   const payload = {
     nom: document.getElementById("nom").value.trim(),
     libelle: libelleFinal,
+    icone: iconeFinal,
+    couleur: couleurFinal,
     lat: parseFloat(document.getElementById("lat").value),
     lng: parseFloat(document.getElementById("lng").value),
     description: document.getElementById("description").value.trim(),
@@ -1163,28 +1274,63 @@ document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   };
 
   try {
-    await fetch(GAS_WEBAPP_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
+    // Si pas de photo, on utilise JSONP GET qui confirme directement l'écriture dans Google Sheets
+    if (!compressedBase64) {
+      await new Promise((resolve, reject) => {
+        const cbName = "gasAdd_" + Date.now();
+        const script = document.createElement("script");
+        window[cbName] = (res) => {
+          delete window[cbName];
+          script.remove();
+          if (res && res.status === "success") resolve(res);
+          else reject(new Error(res?.message || "Erreur d'enregistrement"));
+        };
+        const params = new URLSearchParams({
+          action: "add",
+          callback: cbName,
+          nom: payload.nom,
+          libelle: payload.libelle,
+          icone: payload.icone,
+          couleur: payload.couleur,
+          lat: String(payload.lat),
+          lng: String(payload.lng),
+          description: payload.description
+        });
+        script.src = `${GAS_WEBAPP_URL}?${params.toString()}`;
+        script.onerror = () => {
+          delete window[cbName];
+          script.remove();
+          reject(new Error("Impossible de joindre Google Sheets."));
+        };
+        document.body.appendChild(script);
+      });
+    } else {
+      // Avec photo Base64 -> envoi POST
+      await fetch(GAS_WEBAPP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+    }
 
-    showToast("✅ Repère enregistré !");
+    showToast("✅ Repère enregistré dans Google Sheets !");
     document.getElementById("gpsForm").reset();
-    document.getElementById("nouveauLibelle").style.display = "none";
+    document.getElementById("newLibBox").style.display = "none";
     document.getElementById("previewBox").style.display = "none";
+    gpsStatusBadge.style.display = "none";
     compressedBase64 = "";
 
     closeAddModal();
-    knownLabels.add(libelleFinal);
+    libellesMap[libelleFinal] = { icone: iconeFinal, couleur: couleurFinal };
     activeLabels.add(libelleFinal);
+
     setTimeout(() => {
       fetchPoints(false);
       map.setView([payload.lat, payload.lng], 15);
-    }, 1200);
+    }, 1000);
   } catch (err) {
-    showToast("Erreur réseau lors de l'envoi.");
+    showToast("❌ " + err.message);
   } finally {
     btn.disabled = false;
     btn.textContent = "Enregistrer sur la carte";
@@ -1195,7 +1341,7 @@ function showToast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg;
   t.style.display = "block";
-  setTimeout(() => { t.style.display = "none"; }, 3200);
+  setTimeout(() => { t.style.display = "none"; }, 3500);
 }
 
 function escapeHtml(str) {
