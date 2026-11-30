@@ -1,4 +1,4 @@
-const CACHE_NAME = 'carte-gps-i2k-v4';
+const CACHE_NAME = 'carte-gps-i2k-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
-  if (url.includes('script.google.com') || url.includes('script.googleusercontent.com') || url.includes('openstreetmap.org') || event.request.method !== 'GET') {
+  if (url.includes('script.google.com') || url.includes('script.googleusercontent.com') || url.includes('openstreetmap.org') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com') || event.request.method !== 'GET') {
     return;
   }
 
