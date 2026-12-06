@@ -13,6 +13,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Carte GPS">
 
+  <!-- Google Fonts : Oswald pour le titre club -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 
@@ -22,7 +27,7 @@
       --bg-card: #12141a;
       --bg-bar: #090b0f;
       --bg-box: rgba(255, 255, 255, 0.05);
-      --bg-input: #0e1015;
+      --bg-input: #11141c;
       --accent: #f59e0b;
       --accent-soft: rgba(245, 158, 11, 0.18);
       --accent-contrast: #111827;
@@ -30,7 +35,7 @@
       --sharp-soft: rgba(16, 185, 129, 0.22);
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
-      --border: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.14);
       --map-filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
     }
 
@@ -111,94 +116,168 @@
       }
     }
 
-    /* BARRE SUPÉRIEURE */
+    /* BARRE SUPÉRIEURE STYLE IMAGE 2000 (CALIBRÉE SMARTPHONE) */
     .top-bar {
       z-index: 1000;
-      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
       border-bottom: 1px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
+      flex-direction: column;
+      gap: 10px;
       background: var(--bg-bar);
       flex-shrink: 0;
     }
 
-    .top-bar h1 {
-      font-size: 0.94rem;
+    .top-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .club-kicker {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.68rem;
       font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      line-height: 1.1;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar h1 {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(1.32rem, 5.5vw, 1.62rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+      color: var(--text-main);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .count-badge {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 99px;
+      line-height: 1.2;
     }
 
     .top-actions {
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .btn-install {
       display: none;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       background: #0055a5;
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 99px;
-      padding: 6px 11px;
+      padding: 8px 13px;
       min-height: 36px;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 85, 165, 0.35);
       cursor: pointer;
     }
 
     .btn-install.visible { display: inline-flex; }
 
+    body.theme-night .btn-install {
+      background: #7f1d1d;
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+      box-shadow: none;
+    }
+
     .btn-icon {
       background: var(--bg-input);
       color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 99px;
-      padding: 6px 10px;
-      min-height: 36px;
-      font-size: 0.78rem;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
       font-weight: 600;
+      flex-shrink: 0;
       cursor: pointer;
     }
 
     .theme-switch {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       align-items: center;
+      width: 100%;
       background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 99px;
-      padding: 2px;
-      gap: 2px;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
     }
 
     .t-btn {
       background: transparent;
       color: var(--text-muted);
       border: none;
-      border-radius: 99px;
-      padding: 6px 9px;
-      min-height: 34px;
-      font-size: 0.72rem;
+      border-radius: 9px;
+      padding: 8px 6px;
+      min-height: 36px;
+      font-size: 0.8rem;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
       cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .t-btn.active {
       background: var(--accent);
       color: var(--accent-contrast);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
 
-    @media (max-width: 520px) {
-      .theme-switch { width: 100%; justify-content: space-between; }
-      .t-btn { flex: 1; }
+    @media (max-width: 359px) {
+      .btn-install {
+        padding: 7px 10px;
+        font-size: 0.72rem;
+      }
+      .t-btn {
+        font-size: 0.74rem;
+        padding: 7px 4px;
+      }
     }
 
     /* ZONE CARTE PLEIN ÉCRAN */
@@ -750,7 +829,7 @@
 
     #toast {
       position: fixed;
-      top: 72px;
+      top: 118px;
       left: 50%;
       transform: translateX(-50%);
       background: var(--bg-bar);
@@ -773,15 +852,21 @@
 <div class="app-shell">
   <!-- BARRE SUPÉRIEURE -->
   <div class="top-bar">
-    <h1>📍 Carte GPS (<span id="totalCount">0</span>)</h1>
-    <div class="top-actions">
-      <button type="button" id="installAppBtn" class="btn-install">📲 Installer</button>
-      <button type="button" class="btn-icon" id="btnRefresh" title="Actualiser la carte">🔄</button>
+    <div class="top-header-row">
+      <div class="brand-block">
+        <span class="club-kicker">PHOTO CLUB IMAGE 2000</span>
+        <h1>Carte GPS <span class="count-badge" id="totalCount">0</span></h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn-icon" id="btnRefresh" title="Actualiser la carte" aria-label="Actualiser la carte">🔄</button>
+        <button type="button" id="installAppBtn" class="btn-install">📲 Installer l'appli</button>
+      </div>
     </div>
-    <div class="theme-switch" role="group">
-      <button class="t-btn" id="btnHighKey" onclick="setTheme('highkey')">☀️ Clair</button>
-      <button class="t-btn active" id="btnLowKey" onclick="setTheme('lowkey')">🌑 Sombre</button>
-      <button class="t-btn" id="btnNight" onclick="setTheme('night')">🔴 Nuit</button>
+
+    <div class="theme-switch" role="group" aria-label="Choix du thème">
+      <button type="button" class="t-btn" id="btnHighKey" onclick="setTheme('highkey')">☀️ Clair</button>
+      <button type="button" class="t-btn active" id="btnLowKey" onclick="setTheme('lowkey')">🌑 Sombre</button>
+      <button type="button" class="t-btn" id="btnNight" onclick="setTheme('night')">🔴 Nuit</button>
     </div>
   </div>
 
