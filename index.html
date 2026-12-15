@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-geo-192.png">
   <link rel="apple-touch-icon" href="./icon-geo-192.png">
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#0055a5">
+  <meta name="theme-color" content="#090b0f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -191,7 +191,7 @@
     }
 
     .btn-install {
-      display: none;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
@@ -208,7 +208,9 @@
       cursor: pointer;
     }
 
-    .btn-install.visible { display: inline-flex; }
+    @media all and (display-mode: standalone) {
+      .btn-install { display: none !important; }
+    }
 
     body.theme-night .btn-install {
       background: #7f1d1d;
@@ -490,7 +492,7 @@
       cursor: pointer;
     }
 
-    /* MODALE D'AJOUT */
+    /* MODALE D'AJOUT & MODALE GUIDE INSTALLATION */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -545,6 +547,27 @@
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .install-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .install-step-box {
+      background: var(--bg-box);
+      border: 1px solid var(--border);
+      border-left: 4px solid #0055a5;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    body.theme-night .install-step-box {
+      border-left-color: #ef4444;
     }
 
     .field { margin-bottom: 10px; }
@@ -894,6 +917,26 @@
   </div>
 </div>
 
+<!-- MODALE GUIDE INSTALLATION MANUELLE (iOS / FALLBACK) -->
+<div class="modal-backdrop" id="installHelpModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span class="modal-title">📲 Installer Carte GPS sur votre téléphone</span>
+      <button type="button" class="btn-close" id="btnCloseInstallHelp" aria-label="Fermer">✕</button>
+    </div>
+    <div class="install-steps">
+      <div class="install-step-box">
+        <strong>🤖 Sur Android (Chrome / Edge) :</strong><br>
+        Appuyez sur le menu <strong>⋮</strong> en haut à droite du navigateur, puis sélectionnez <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.
+      </div>
+      <div class="install-step-box">
+        <strong>🍎 Sur iPhone / iPad (Safari) :</strong><br>
+        Appuyez sur le bouton <strong>Partager</strong> (carré avec flèche vers le haut) en bas de l'écran, puis choisissez <strong>« Sur l'écran d'accueil »</strong>.
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODALE D'AJOUT DE REPÈRE -->
 <div class="modal-backdrop" id="addModal">
   <div class="modal-sheet">
@@ -969,29 +1012,52 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
 <script>
-// --- INSTALLATION NATIVE ANDROID (WebAPK) ---
+// --- INSTALLATION NATIVE ANDROID (WebAPK) & GUIDE iOS/CHROME ---
 let deferredInstallPrompt = null;
 const installAppBtn = document.getElementById('installAppBtn');
+const installHelpModal = document.getElementById('installHelpModal');
+const btnCloseInstallHelp = document.getElementById('btnCloseInstallHelp');
+
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isStandalone && installAppBtn) {
+  installAppBtn.style.display = 'none';
+}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  if (installAppBtn) installAppBtn.classList.add('visible');
+  if (installAppBtn && !isStandalone) {
+    installAppBtn.style.display = 'inline-flex';
+  }
 });
 
 if (installAppBtn) {
   installAppBtn.addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    if (outcome === 'accepted') installAppBtn.classList.remove('visible');
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') {
+        installAppBtn.style.display = 'none';
+      }
+    } else if (installHelpModal) {
+      installHelpModal.classList.add('open');
+    }
+  });
+}
+
+if (btnCloseInstallHelp && installHelpModal) {
+  btnCloseInstallHelp.addEventListener('click', () => installHelpModal.classList.remove('open'));
+  installHelpModal.addEventListener('click', (e) => {
+    if (e.target === installHelpModal) installHelpModal.classList.remove('open');
   });
 }
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
-  if (installAppBtn) installAppBtn.classList.remove('visible');
+  if (installAppBtn) installAppBtn.style.display = 'none';
+  if (installHelpModal) installHelpModal.classList.remove('open');
+  showToast("✅ Application installée sur l'écran d'accueil !");
 });
 
 // --- GESTION DES 3 THÈMES ---
@@ -1008,6 +1074,11 @@ function setTheme(theme) {
   document.getElementById('btnHighKey').classList.toggle('active', theme === 'highkey');
   document.getElementById('btnLowKey').classList.toggle('active', theme === 'lowkey');
   document.getElementById('btnNight').classList.toggle('active', theme === 'night');
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'highkey' ? '#0055a5' : (theme === 'night' ? '#160303' : '#090b0f'));
+  }
 }
 
 // --- CONFIGURATION BACKEND GOOGLE APPS SCRIPT ---
