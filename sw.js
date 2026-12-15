@@ -1,10 +1,10 @@
-const CACHE_NAME = 'carte-gps-i2k-v9';
+const CACHE_NAME = 'carte-gps-i2k-v10';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './icon-geo-192.png',
+  './icon-geo-512.png'
 ];
 
 self.addEventListener('install', (event) => {
