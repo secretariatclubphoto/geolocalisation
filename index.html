@@ -957,7 +957,7 @@
             <input type="text" id="nouveauLibelle" placeholder="Nom du libellé (ex: Animalier, Littoral...)">
           </div>
 
-          <label style="font-size:0.72rem; margin-bottom:4px;">1. Couleur du repère (pâles & vives) :</label>
+          <label style="font-size:0.72rem; margin-bottom:4px;">1. Couleur du repère (pâles &amp; vives) :</label>
           <div class="color-palette-grid" id="colorPaletteGrid"></div>
 
           <label style="font-size:0.72rem; margin-bottom:4px;">2. Choisir une icône (72 styles) :</label>
@@ -1018,17 +1018,19 @@ const installAppBtn = document.getElementById('installAppBtn');
 const installHelpModal = document.getElementById('installHelpModal');
 const btnCloseInstallHelp = document.getElementById('btnCloseInstallHelp');
 
+const isIosSafari = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isStandalone && installAppBtn) {
-  installAppBtn.style.display = 'none';
+
+function syncInstallButton() {
+  if (!installAppBtn) return;
+  installAppBtn.style.display = isStandalone ? 'none' : 'inline-flex';
 }
+syncInstallButton();
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  if (installAppBtn && !isStandalone) {
-    installAppBtn.style.display = 'inline-flex';
-  }
+  syncInstallButton();
 });
 
 if (installAppBtn) {
@@ -1040,8 +1042,13 @@ if (installAppBtn) {
       if (outcome === 'accepted') {
         installAppBtn.style.display = 'none';
       }
-    } else if (installHelpModal) {
+      return;
+    }
+    if (installHelpModal) {
       installHelpModal.classList.add('open');
+      if (isIosSafari) {
+        showToast("Safari iOS : Partager → Sur l'écran d'accueil");
+      }
     }
   });
 }
@@ -1086,7 +1093,6 @@ const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbz37XxW4JDJHSxf-
 
 // --- 72 ICÔNES SVG VECTORIELLES INTÉGRÉES (STYLE GOOGLE MY MAPS, 100% AUTONOMES) ---
 const SVG_ICONS = {
-  // Animaux & Nature (13)
   cerf: { cat: "Animaux & Nature", tags: "cerf animalier faune biche chevreuil", body: '<path d="M7 2l1.5 3L10 3M17 2l-1.5 3L14 3M8.5 5L10 8h4l1.5-3M9 8c-1.5 0-2.5 1-2.5 2.5V14l1.5 2v5h2v-5h4v5h2v-5l1.5-2v-3.5C17.5 9 16.5 8 15 8H9zm1.5 2.5a1 1 0 110 2 1 1 0 010-2zm3 0a1 1 0 110 2 1 1 0 010-2z"/>' },
   oiseau: { cat: "Animaux & Nature", tags: "oiseau flamant guepier heron ornithologie", body: '<path d="M16 7h.01M3.4 18H12a8 8 0 008-8V7a4 4 0 00-7.28-2.3L2 20l1.4-2zm16.6-11l2-1-1 2"/>' },
   patte: { cat: "Animaux & Nature", tags: "animal empreinte mammifere loup renard", body: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 015 5v3.5a3.5 3.5 0 01-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 015.5 10Z"/>' },
@@ -1100,8 +1106,6 @@ const SVG_ICONS = {
   feuille: { cat: "Animaux & Nature", tags: "feuille plante nature ecologie", body: '<path d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>' },
   marais: { cat: "Animaux & Nature", tags: "marais etang camargue roseaux eau", body: '<path d="M2 16c2 0 3-1 5-1s3 1 5 1 3-1 5-1 3 1 5 1M2 20c2 0 3-1 5-1s3 1 5 1 3-1 5-1 3 1 5 1M7 15V7m0 2l-2-2m7 8V5m0 3l2-2m5 9V8m0 2l-2-2"/>' },
   goutte: { cat: "Animaux & Nature", tags: "eau source cascade rosee", body: '<path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>' },
-
-  // Paysage & Météo (11)
   montagne: { cat: "Paysage & Météo", tags: "montagne paysage sommet relief sainte victoire", body: '<path d="M8 3l4 8 5-5 5 15H2L8 3z"/>' },
   colline: { cat: "Paysage & Météo", tags: "colline vallee paysage panorama", body: '<path d="M3 20h18l-5-10-4 5-3-3-6 8z"/><circle cx="17" cy="6" r="2"/>' },
   plage: { cat: "Paysage & Météo", tags: "plage cote littoral mer calanque", body: '<path d="M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9Z"/><path d="M2 21h20"/>' },
@@ -1113,8 +1117,6 @@ const SVG_ICONS = {
   orage: { cat: "Paysage & Météo", tags: "orage eclair foudre tempete meteo", body: '<path d="M19 16.9A5 5 0 0018 7h-1.26a8 8 0 10-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/>' },
   vent: { cat: "Paysage & Météo", tags: "vent mistral nuage meteo", body: '<path d="M17.7 7.7a2.5 2.5 0 111.8 4.3H2M9.6 4.6A2 2 0 1111 8H2m10.6 11.4A2 2 0 1014 16H2"/>' },
   jumelles: { cat: "Paysage & Météo", tags: "belvedere panorama observation affut vue", body: '<path d="M10 10h4M19 7V4a1 1 0 00-1-1h-2a1 1 0 00-1 1v3M9 7V4a1 1 0 00-1-1H6a1 1 0 00-1 1v3"/><circle cx="6.5" cy="15.5" r="4.5"/><circle cx="17.5" cy="15.5" r="4.5"/><path d="M11 15.5h2"/>' },
-
-  // Photo, Portrait & Art (11)
   camera: { cat: "Photo, Portrait & Art", tags: "appareil photo spot prise de vue", body: '<path d="M14.5 4h-5L7 7H4a2 2 0 00-2 2v9a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>' },
   objectif: { cat: "Photo, Portrait & Art", tags: "objectif diaphragme optique photo", body: '<circle cx="12" cy="12" r="10"/><path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83m13.79-4l-5.74 9.94"/>' },
   portrait: { cat: "Photo, Portrait & Art", tags: "portrait modele personne humain", body: '<circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/>' },
@@ -1126,8 +1128,6 @@ const SVG_ICONS = {
   theatre: { cat: "Photo, Portrait & Art", tags: "theatre spectacle culture festival", body: '<path d="M2 10s3-3 3-8h14c0 5 3 8 3 8"/><path d="M6 10v4a6 6 0 0012 0v-4"/><path d="M9 13h.01M15 13h.01M10 16a3 3 0 004 0"/>' },
   trophee: { cat: "Photo, Portrait & Art", tags: "evenement concours prix fete", body: '<path d="M6 9H4.5a2.5 2.5 0 010-5H6m12 5h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2Z"/>' },
   etincelles: { cat: "Photo, Portrait & Art", tags: "insolite magie spectacle feu artifice", body: '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3zM5 3v4M3 5h4M19 17v4M17 19h4"/>' },
-
-  // Sports & Loisirs (12)
   rando: { cat: "Sports & Loisirs", tags: "randonnee marche sentier sport", body: '<circle cx="13" cy="4" r="2"/><path d="M7 21l3-7 2 2v5m4-10l-3-3-3 3-2 4m9-4v11"/>' },
   course: { cat: "Sports & Loisirs", tags: "course trail jogging sport", body: '<circle cx="17" cy="4" r="2"/><path d="M15.5 7.5L12 10l-3-2-3 4m6-2l2 4-4 6m4-6l4 2v5"/>' },
   velo: { cat: "Sports & Loisirs", tags: "velo vtt cyclisme sport", body: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>' },
@@ -1140,8 +1140,6 @@ const SVG_ICONS = {
   skate: { cat: "Sports & Loisirs", tags: "skatepark skate glisse sport urbain", body: '<path d="M3 15c2 2 16 2 18 0"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/><circle cx="12" cy="5" r="2"/><path d="M9 11l3-2 3 2m-3-2v5"/>' },
   tente: { cat: "Sports & Loisirs", tags: "bivouac camping tente refuge", body: '<path d="M3.5 21L14 3m6.5 18L10 3m5.5 18l-3.5-6-3.5 6M2 21h20"/>' },
   feu: { cat: "Sports & Loisirs", tags: "feu camp bivouac", body: '<path d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z"/>' },
-
-  // Architecture & Lieux (13)
   ville: { cat: "Architecture & Lieux", tags: "ville urbain immeuble architecture", body: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>' },
   chateau: { cat: "Architecture & Lieux", tags: "chateau patrimoine forteresse monument", body: '<path d="M22 20v-9H2v9a2 2 0 002 2h16a2 2 0 002-2ZM18 11V4h-3v2h-2V4h-2v2H9V4H6v7M10 22v-5a2 2 0 014 0v5"/>' },
   monument: { cat: "Architecture & Lieux", tags: "monument antique colonnes temple arles", body: '<path d="M3 21h18M5 21V7m4 14V7m6 14V7m4 14V7M2 7l10-5 10 5H2z"/>' },
@@ -1155,8 +1153,6 @@ const SVG_ICONS = {
   cafe: { cat: "Architecture & Lieux", tags: "cafe terrasse pause gastronomie", body: '<path d="M17 8h1a4 4 0 110 8h-1M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8zm3-6v3m4-3v3m4-3v3"/>' },
   vin: { cat: "Architecture & Lieux", tags: "vignoble vin domaine gastronomie terroir", body: '<path d="M8 22h8m-4-7v7M7 3h10l1 7a6 6 0 01-12 0l1-7z"/>' },
   boutique: { cat: "Architecture & Lieux", tags: "marche artisanat village commerce", body: '<path d="M3 9l1-5h16l1 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zm2 3v9h14v-9"/>' },
-
-  // Accès & Repères (12)
   parking: { cat: "Accès & Repères", tags: "parking stationnement voiture acces", body: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 010 6H9"/>' },
   voiture: { cat: "Accès & Repères", tags: "voiture route acces chemin", body: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 002 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>' },
   moto: { cat: "Accès & Repères", tags: "moto balade route", body: '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M8 17.5h6l3-6h-5l-2-3H7"/>' },
@@ -1201,31 +1197,14 @@ let userMarker = null;
 let userAccuracyCircle = null;
 let lastKnownUserLatLng = null;
 
-// Rendu universel d'une icône SVG intégrée (zéro dépendance externe)
 function renderIconHtml(iconName) {
   const legacyMap = {
-    deer: "cerf",
-    "animal-shelter": "cerf",
-    cruelty_free: "cerf",
-    bird: "oiseau",
-    flutter_dash: "oiseau",
-    mountain: "montagne",
-    landscape: "montagne",
-    hiking: "rando",
-    photo_camera: "camera",
-    forest: "sapin",
-    park: "arbre",
-    water: "vagues",
-    wetland: "marais",
-    city: "ville",
-    castle: "chateau",
-    lighthouse: "phare",
-    bicycle: "velo",
-    sailing: "voilier",
-    kayak: "kayak",
-    car: "voiture",
-    harbor: "ancre",
-    marker: "pin"
+    deer: "cerf", "animal-shelter": "cerf", cruelty_free: "cerf",
+    bird: "oiseau", flutter_dash: "oiseau", mountain: "montagne",
+    landscape: "montagne", hiking: "rando", photo_camera: "camera",
+    forest: "sapin", park: "arbre", water: "vagues", wetland: "marais",
+    city: "ville", castle: "chateau", lighthouse: "phare", bicycle: "velo",
+    sailing: "voilier", kayak: "kayak", car: "voiture", harbor: "ancre", marker: "pin"
   };
   const resolved = legacyMap[iconName] || iconName || "camera";
   const def = SVG_ICONS[resolved];
@@ -1235,7 +1214,6 @@ function renderIconHtml(iconName) {
   return `<span class="emoji-fallback">${escapeHtml(resolved)}</span>`;
 }
 
-// --- INITIALISATION DU SÉLECTEUR DE COULEURS & ICÔNES ---
 function initStylePickers() {
   const paletteGrid = document.getElementById("colorPaletteGrid");
   const tabsContainer = document.getElementById("iconCatTabs");
@@ -1310,7 +1288,6 @@ function updateNewLibPreview() {
   dot.innerHTML = renderIconHtml(selectedNewIcon);
 }
 
-// --- VALIDATION ET ENREGISTREMENT IMMÉDIAT DU NOUVEAU LIBELLÉ DANS GOOGLE SHEETS ---
 document.getElementById("btnSaveOnlyLib").addEventListener("click", async () => {
   const nomLib = document.getElementById("nouveauLibelle").value.trim();
   if (!nomLib) {
@@ -1365,7 +1342,6 @@ document.getElementById("btnSaveOnlyLib").addEventListener("click", async () => 
   }
 });
 
-// --- GESTION DE LA MODALE D'AJOUT ---
 const addModal = document.getElementById("addModal");
 const gpsStatusBadge = document.getElementById("gpsStatusBadge");
 
@@ -1403,7 +1379,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initStylePickers();
   populateLabelSelect();
   fetchPoints(true);
-
   setInterval(() => fetchPoints(false), 30000);
 });
 
@@ -1422,7 +1397,6 @@ function initMap() {
   });
 }
 
-// --- SUIVI GPS TEMPS RÉEL SUR LA CARTE (BOUTON 🎯) ---
 const btnLocateMe = document.getElementById("btnLocateMe");
 
 btnLocateMe.addEventListener("click", () => {
@@ -1500,7 +1474,6 @@ function getLabelStyle(label) {
   return { icone: "camera", couleur: "#1e88e5" };
 }
 
-// PASTILLE RONDE CENTRÉE SUR LES COORDONNÉES GPS (STYLE GOOGLE MY MAPS)
 function createMyMapsDotIcon(style) {
   return L.divIcon({
     className: "",
@@ -1511,7 +1484,6 @@ function createMyMapsDotIcon(style) {
   });
 }
 
-// Géolocalisation dans le formulaire d'ajout
 document.getElementById("btnGeoloc").addEventListener("click", () => {
   if (!navigator.geolocation) {
     showToast("Géolocalisation non supportée sur ce téléphone.");
@@ -1545,7 +1517,6 @@ document.getElementById("btnGeoloc").addEventListener("click", () => {
   );
 });
 
-// Collage rapide Latitude, Longitude
 document.getElementById("pasteCoords").addEventListener("input", (e) => {
   const match = e.target.value.trim().match(/(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)/);
   if (match) {
@@ -1557,7 +1528,6 @@ document.getElementById("pasteCoords").addEventListener("input", (e) => {
   }
 });
 
-// Libellés dynamiques
 function populateLabelSelect() {
   const select = document.getElementById("libelleSelect");
   const currentVal = select.value;
@@ -1592,7 +1562,6 @@ document.getElementById("libelleSelect").addEventListener("change", (e) => {
   }
 });
 
-// Compression photo côté client (<canvas>, max 1024px)
 document.getElementById("photoInput").addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (!file) {
@@ -1633,7 +1602,6 @@ document.getElementById("photoInput").addEventListener("change", (e) => {
   reader.readAsDataURL(file);
 });
 
-// Lecture des points et des libellés depuis Google Apps Script via JSONP
 function fetchPoints(isManual = false) {
   const btnRefresh = document.getElementById("btnRefresh");
   if (isManual) btnRefresh.textContent = "⏳";
@@ -1707,11 +1675,11 @@ function renderMarkers(fitBounds = false) {
     const marker = L.marker([pt.lat, pt.lng], { icon: createMyMapsDotIcon(style) });
 
     const photoHtml = (pt.photo && pt.photo.startsWith("http"))
-      ? `<a href="${pt.photo}" target="_blank" rel="noopener"><img src="${pt.photo}" class="popup-img" alt="${escapeHtml(pt.nom)}"></a>` 
+      ? `<a href="${pt.photo}" target="_blank" rel="noopener"><img src="${pt.photo}" class="popup-img" alt="${escapeHtml(pt.nom)}"></a>`
       : "";
 
-    const descHtml = pt.description 
-      ? `<div class="popup-desc">${escapeHtml(pt.description)}</div>` 
+    const descHtml = pt.description
+      ? `<div class="popup-desc">${escapeHtml(pt.description)}</div>`
       : "";
 
     const popupHtml = `
@@ -1779,7 +1747,6 @@ document.getElementById("btnHideAll").addEventListener("click", () => {
   renderMarkers(false);
 });
 
-// Envoi formulaire point GPS
 document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("btnSubmit");
@@ -1787,8 +1754,8 @@ document.getElementById("gpsForm").addEventListener("submit", async (e) => {
   btn.textContent = "⏳ Enregistrement en cours...";
 
   const selectVal = document.getElementById("libelleSelect").value;
-  let libelleFinal = selectVal === "__NEW__" 
-    ? document.getElementById("nouveauLibelle").value.trim() 
+  let libelleFinal = selectVal === "__NEW__"
+    ? document.getElementById("nouveauLibelle").value.trim()
     : selectVal;
 
   if (!libelleFinal) libelleFinal = "Spot Photo";
@@ -1887,7 +1854,6 @@ function escapeHtml(str) {
   }[m]));
 }
 
-// Enregistrement Service Worker PWA
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
